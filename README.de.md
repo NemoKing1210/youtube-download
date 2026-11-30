@@ -38,6 +38,22 @@ braucht.
 > `@downloadURL` des Skripts zeigen auf `main`, daher führt die
 > Raw-Installations-URL unten immer zur neuesten Version.
 
+## Screenshots
+
+Das echte Userscript auf einer echten YouTube-Seite.
+
+![Download-Menü auf einem Video geöffnet](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/download-menu.png)
+
+**Download-Menü** — ein Menü speichert das pausierte Bild, das Vorschaubild, das Video in jeder von YouTube angebotenen Qualität oder die Tonspur.
+
+| | |
+|---|---|
+| ![Formatliste mit Qualitäten und einer reinen Audiozeile](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/quality-list.png)<br>**Formate und Audio** — die Liste zeigt die Qualitäten, die YouTube wirklich liefert, mit Container und Größe, dazu eine reine Audiozeile | ![Einstellungen mit Sprache und Bildformat](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/settings-panel.png)<br>**Einstellungen** — Oberflächensprache, Bildformat, Zurücksetzen und Logs kopieren |
+
+![Download-Menü in der Shorts-Aktionsleiste](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/shorts-menu.png)
+
+**Shorts** — dasselbe Menü öffnet sich von der Aktionsleiste nach links, mit den benannten synchronisierten Tonspuren.
+
 ## Schnellinstallation
 
 1. Installiere einen Userscript-Manager — [Tampermonkey](https://www.tampermonkey.net/),

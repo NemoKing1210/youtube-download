@@ -36,6 +36,22 @@ veri gönderilmez.
 > değerleri `main` dalına işaret eder, bu yüzden aşağıdaki doğrudan kurulum
 > bağlantısı her zaman en yeni derlemeye gider.
 
+## Ekran görüntüleri
+
+Gerçek userscript canlı bir YouTube sayfasında.
+
+![Bir videoda açık indirme menüsü](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/download-menu.png)
+
+**İndirme menüsü** — tek bir menü duraklatılmış kareyi, küçük resmi, videoyu YouTube'un sunduğu her kalitede veya ses parçasını kaydeder.
+
+| | |
+|---|---|
+| ![Kaliteler ve yalnızca ses satırıyla biçim listesi](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/quality-list.png)<br>**Formatlar ve ses** — liste YouTube'un gerçekten sunduğu kaliteleri kapsayıcı ve boyutla birlikte gösterir; ayrıca yalnızca ses satırı bulunur | ![Dil ve kare biçimiyle ayarlar](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/settings-panel.png)<br>**Ayarlar** — arayüz dili, kare biçimi, sıfırlama ve günlükleri kopyalama |
+
+![Shorts eylem çubuğunda indirme menüsü](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/shorts-menu.png)
+
+**Shorts** — aynı menü eylem çubuğundan sola açılır ve dublajlı ses parçaları adlandırılır.
+
 ## Hızlı kurulum
 
 1. Bir userscript yöneticisi kurun — [Tampermonkey](https://www.tampermonkey.net/),

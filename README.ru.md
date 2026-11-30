@@ -36,6 +36,22 @@
 > `@downloadURL` скрипта указывают на `main`, поэтому ссылка на установку ниже
 > всегда ведёт на самую свежую сборку.
 
+## Скриншоты
+
+Настоящий юзерскрипт на живой странице YouTube.
+
+![Меню загрузки открыто на видео](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/download-menu.png)
+
+**Меню загрузки** — одно меню сохраняет кадр на паузе, обложку, видео в любом доступном качестве и дорожку звука.
+
+| | |
+|---|---|
+| ![Список форматов с качествами и строкой только для звука](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/quality-list.png)<br>**Форматы и звук** — список показывает качества, которые YouTube реально отдаёт, с контейнером и размером, плюс отдельная строка для звука | ![Настройки: язык интерфейса и формат кадра](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/settings-panel.png)<br>**Настройки** — язык интерфейса, формат кадра, сброс и копирование логов |
+
+![Меню загрузки в панели действий Shorts](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/shorts-menu.png)
+
+**Shorts** — то же меню открывается влево из панели действий, а дублированные дорожки звука названы.
+
 ## Быстрая установка
 
 1. Установите менеджер юзерскриптов — [Tampermonkey](https://www.tampermonkey.net/),

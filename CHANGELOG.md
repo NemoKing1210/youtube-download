@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.2] - 2026-12-01
+
+### Added
+
+- A Screenshots section in the README and all nine translations, with four
+  captures of the script on a live YouTube page: the download menu, the format
+  list with the audio-only row, the settings panel and the Shorts menu. The
+  images live in `docs/screenshots/`.
+
 ## [1.11.1] - 2026-12-01
 
 ### Fixed

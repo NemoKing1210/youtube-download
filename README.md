@@ -36,6 +36,22 @@ itself needs.
 > `@downloadURL` point at `main`, so the raw install URL below is always the
 > newest build.
 
+## Screenshots
+
+The real userscript running on a live YouTube page.
+
+![Download menu open on a video](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/download-menu.png)
+
+**Download menu** — one menu saves the paused frame, the thumbnail, the video in every quality YouTube serves, or its audio track.
+
+| | |
+|---|---|
+| ![Format list with qualities and an audio-only row](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/quality-list.png)<br>**Formats and audio** — the list shows the qualities YouTube actually serves, with container and size, plus an audio-only row | ![Settings panel with language and frame format](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/settings-panel.png)<br>**Settings** — interface language, frame format, reset and copy logs |
+
+![Download menu in the Shorts action rail](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/shorts-menu.png)
+
+**Shorts** — the same menu opens to the left from the action rail, with the dubbed audio tracks named.
+
 ## Quick install
 
 1. Install a userscript manager — [Tampermonkey](https://www.tampermonkey.net/),

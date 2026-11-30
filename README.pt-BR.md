@@ -36,6 +36,22 @@ de que o próprio download precisa.
 > do script apontam para `main`, então a URL de instalação direta abaixo sempre
 > leva à compilação mais recente.
 
+## Capturas de tela
+
+O userscript real em uma página do YouTube ao vivo.
+
+![Menu de download aberto em um vídeo](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/download-menu.png)
+
+**Menu de download** — um único menu salva o quadro pausado, a miniatura, o vídeo em cada qualidade que o YouTube oferece ou a faixa de áudio.
+
+| | |
+|---|---|
+| ![Lista de formatos com qualidades e uma linha só de áudio](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/quality-list.png)<br>**Formatos e áudio** — a lista mostra as qualidades que o YouTube realmente entrega, com contêiner e tamanho, além de uma linha só de áudio | ![Configurações com idioma e formato do quadro](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/settings-panel.png)<br>**Configurações** — idioma da interface, formato do quadro, redefinir e copiar registros |
+
+![Menu de download na barra de ações do Shorts](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/shorts-menu.png)
+
+**Shorts** — o mesmo menu abre à esquerda a partir da barra de ações, com as faixas de áudio dubladas indicadas.
+
 ## Instalação rápida
 
 1. Instale um gerenciador de userscripts — [Tampermonkey](https://www.tampermonkey.net/),

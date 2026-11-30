@@ -36,6 +36,22 @@ potrzebuje samo pobieranie.
 > skryptu wskazują na `main`, więc surowy adres instalacji poniżej zawsze
 > prowadzi do najnowszej kompilacji.
 
+## Zrzuty ekranu
+
+Prawdziwy userscript na działającej stronie YouTube.
+
+![Menu pobierania otwarte na filmie](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/download-menu.png)
+
+**Menu pobierania** — jedno menu zapisuje zatrzymaną klatkę, miniaturę, wideo w każdej jakości oferowanej przez YouTube albo ścieżkę audio.
+
+| | |
+|---|---|
+| ![Lista formatów z jakościami i wierszem tylko dźwięku](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/quality-list.png)<br>**Formaty i dźwięk** — lista pokazuje jakości, które YouTube rzeczywiście udostępnia, z kontenerem i rozmiarem, oraz osobny wiersz tylko z dźwiękiem | ![Ustawienia z językiem i formatem klatki](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/settings-panel.png)<br>**Ustawienia** — język interfejsu, format klatki, resetowanie i kopiowanie logów |
+
+![Menu pobierania na pasku akcji Shorts](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/docs/screenshots/shorts-menu.png)
+
+**Shorts** — to samo menu otwiera się w lewo z paska akcji, a ścieżki dźwiękowe z dubbingiem są nazwane.
+
 ## Szybka instalacja
 
 1. Zainstaluj menedżera userscriptów — [Tampermonkey](https://www.tampermonkey.net/),
