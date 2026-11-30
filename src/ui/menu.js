@@ -1,0 +1,964 @@
+/**
+ * The download menu.
+ *
+ * One shadow-DOM host holds the whole panel. The menu renders a pure model
+ * built from the feature registry, runs item actions with an AbortController,
+ * and reports results through toasts. Everything that survives a re-render
+ * (download progress, the in-flight run) lives in module state.
+ */
+
+import { features } from '../features/index.js';
+import { getContext, getPlayerResponse } from '../core/player.js';
+import {
+  getSettings,
+  onSettingsChange,
+  resetSettings,
+  updateSettings,
+} from '../core/settings.js';
+import { configureLocale, t } from '../i18n/index.js';
+import { ERR, MENU_ID, VERSION } from '../core/constants.js';
+import { getLogText, logError, logInfo } from '../core/log.js';
+import { copyText } from '../core/download.js';
+import { buildMenuModel, errorMessageKey } from './menu-model.js';
+import { show as showToast } from './toast.js';
+import { iconElement } from './icons.js';
+import { menuStyles } from '../styles/menu.css.js';
+
+const VIEWPORT_MARGIN = 8;
+const RESET_SUCCESS_MS = 1100;
+const RESET_ERROR_MS = 2200;
+const CLOSE_MS = 120;
+const MENU_WIDTH = 320;
+
+let host = null;
+let root = null;
+let menuEl = null;
+let anchorEl = null;
+let placement = 'above';
+let closingHost = null;
+let closeTimer = 0;
+
+let context = null;
+let sections = [];
+let loading = true;
+let view = 'menu';
+let running = null;
+
+let loadController = null;
+let loadToken = 0;
+let resetTimer = 0;
+let positionFrame = 0;
+
+let lastFocus = null;
+let unsubscribeSettings = null;
+let themeObserver = null;
+
+let onDocPointerDown = null;
+let onKeyDown = null;
+let onViewportChange = null;
+
+/* ------------------------------------------------------------------ helpers */
+
+function el(tag, className) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  return node;
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function keyOf(section, item) {
+  return `${section.id}:${item.id}`;
+}
+
+function navList() {
+  if (!root) return [];
+  return [...root.querySelectorAll('[data-nav]:not([disabled])')];
+}
+
+function findNav(name) {
+  if (!name || !root) return null;
+  return navList().find((node) => node.dataset.nav === name) ?? null;
+}
+
+function focusNav(name) {
+  findNav(name)?.focus({ preventScroll: true });
+}
+
+function focusFirst({ force = false } = {}) {
+  const active = root?.activeElement;
+  if (!force && !active) return;
+
+  const bodyNav = root?.querySelector('.menu-body [data-nav]:not([disabled])');
+  (bodyNav ?? navList()[0])?.focus({ preventScroll: true });
+}
+
+function isDarkTheme() {
+  const html = document.documentElement;
+  if (html.hasAttribute('dark')) return true;
+  return Boolean(document.querySelector('ytd-app')?.hasAttribute('dark'));
+}
+
+function applyTheme() {
+  if (!host) return;
+  host.dataset.theme = isDarkTheme() ? 'dark' : 'light';
+}
+
+function updateLauncherState() {
+  const open = Boolean(host);
+  for (const launcher of document.querySelectorAll('[data-yd-launcher="1"]')) {
+    launcher.setAttribute('aria-expanded', String(open));
+    launcher.toggleAttribute('data-yd-open', open && launcher === anchorEl);
+  }
+}
+
+/** Remove the panel of a just-closed menu at once (e.g. before reopening). */
+function dropClosingHost() {
+  if (closeTimer) {
+    clearTimeout(closeTimer);
+    closeTimer = 0;
+  }
+  closingHost?.remove();
+  closingHost = null;
+}
+
+function percentOf(ratio) {
+  const value = Math.min(1, Math.max(0, Number(ratio) || 0));
+  return Math.min(99, Math.floor(value * 100));
+}
+
+function statusText() {
+  if (!running) return '';
+  if (running.status === 'done') return t('status.done');
+  if (running.status === 'error') return t('status.failed');
+  if (running.status === 'cancelled') return t('status.cancelled');
+  return t(running.phaseKey, { percent: percentOf(running.progress) });
+}
+
+/* ------------------------------------------------------------------- models */
+
+/** Build the section model for the current context. */
+function rebuildSections() {
+  if (!context) {
+    sections = [];
+    return;
+  }
+
+  const itemsByFeature = {};
+
+  for (const feature of features) {
+    // Features that need the player response appear once it settles (or fails).
+    if (feature.needsResponse && !context.response && !context.responseError) continue;
+
+    try {
+      itemsByFeature[feature.id] = feature.buildItems(context) ?? [];
+    } catch (error) {
+      logError(ERR.FORMATS, error, { feature: feature.id });
+      itemsByFeature[feature.id] = [];
+    }
+  }
+
+  sections = buildMenuModel({ features, itemsByFeature });
+}
+
+async function loadMenu() {
+  loadController?.abort();
+  const controller = new AbortController();
+  loadController = controller;
+  const token = ++loadToken;
+
+  context = {
+    ...getContext(),
+    settings: getSettings(),
+    response: null,
+    responseError: null,
+  };
+
+  logInfo('menu opened', {
+    videoId: context.videoId,
+    title: context.title,
+    kind: context.page?.kind ?? null,
+  });
+
+  loading = true;
+  rebuildSections();
+  render();
+
+  const needsResponse = features.some((feature) => feature.needsResponse);
+
+  if (needsResponse && context.videoId) {
+    try {
+      const response = await getPlayerResponse(context.videoId, {
+        signal: controller.signal,
+      });
+      if (token !== loadToken) return;
+      context.response = response;
+    } catch (error) {
+      if (token !== loadToken || controller.signal.aborted) return;
+      context.responseError = error;
+      logError(error?.code ?? ERR.RESPONSE, error, { videoId: context.videoId });
+    }
+  }
+
+  if (token !== loadToken) return;
+  loading = false;
+  rebuildSections();
+  render();
+  focusFirst();
+}
+
+/* ------------------------------------------------------------------- render */
+
+function render() {
+  if (!menuEl) return;
+
+  const focused = root.activeElement?.dataset?.nav ?? null;
+  const scrollTop = menuEl.querySelector('.menu-body')?.scrollTop ?? 0;
+  menuEl.replaceChildren(renderHead(), renderBody(), renderFoot());
+  menuEl.setAttribute(
+    'aria-label',
+    view === 'settings' ? t('menu.settings') : t('menu.title'),
+  );
+
+  // A re-render must not jump a scrolled list back to the top (for example
+  // when the clicked quality row turns into the progress row).
+  const body = menuEl.querySelector('.menu-body');
+  if (body && scrollTop) body.scrollTop = scrollTop;
+
+  if (focused) focusNav(focused);
+  schedulePosition();
+}
+
+function renderHead() {
+  const head = el('div', 'menu-head');
+
+  if (view === 'settings') {
+    const back = el('button', 'icon-btn');
+    back.type = 'button';
+    back.append(iconElement('back'));
+    back.dataset.nav = 'settings.back';
+    back.title = t('menu.back');
+    back.setAttribute('aria-label', t('menu.back'));
+    back.addEventListener('click', showMenuView);
+    head.append(back);
+  }
+
+  const text = el('div', 'head-text');
+  const title = el('div', 'head-title');
+  title.textContent = view === 'settings' ? t('menu.settings') : t('menu.title');
+  text.append(title);
+
+  if (view === 'menu' && context?.title) {
+    const sub = el('div', 'head-sub');
+    sub.textContent = context.title;
+    sub.title = context.title;
+    text.append(sub);
+  }
+  head.append(text);
+
+  const close = el('button', 'icon-btn');
+  close.type = 'button';
+  close.append(iconElement('close'));
+  close.dataset.nav = 'menu.close';
+  close.title = t('menu.close');
+  close.setAttribute('aria-label', t('menu.close'));
+  close.addEventListener('click', () => closeMenu());
+  head.append(close);
+
+  return head;
+}
+
+function renderBody() {
+  const body = el('div', 'menu-body');
+
+  if (view === 'settings') {
+    body.append(renderSettings());
+    return body;
+  }
+
+  for (const [index, section] of sections.entries()) {
+    body.append(renderSection(section, index));
+  }
+
+  if (loading) body.append(renderState('loading'));
+  else if (sections.length === 0) body.append(renderState('error'));
+
+  return body;
+}
+
+function renderFoot() {
+  const foot = el('div', 'menu-foot');
+
+  if (view === 'menu') {
+    const settings = el('button', 'foot-btn');
+    settings.type = 'button';
+    settings.dataset.nav = 'menu.settings';
+    settings.append(iconElement('gear'));
+    const label = document.createElement('span');
+    label.textContent = t('menu.settings');
+    settings.append(label);
+    settings.addEventListener('click', showSettingsView);
+    foot.append(settings);
+  }
+
+  const version = el('span', 'foot-version');
+  version.textContent = `v${VERSION}`;
+  version.title = t('menu.version', { version: VERSION });
+  foot.append(version);
+
+  return foot;
+}
+
+function renderSection(section, index = 0) {
+  const wrapper = el('section', 'section');
+  wrapper.style.setProperty('--yd-i', String(index));
+  const title = el('div', 'section-title');
+  title.textContent = t(section.titleKey);
+
+  const list = el('div', 'section-items');
+  for (const item of section.items) list.append(renderItem(section, item));
+
+  wrapper.append(title, list);
+  return wrapper;
+}
+
+function renderState(kind) {
+  const state = el('div', kind === 'error' ? 'state state--error' : 'state');
+
+  if (kind === 'error') {
+    state.append(iconElement('error'));
+
+    const text = el('span', 'state-text');
+    text.textContent = t('menu.error');
+    state.append(text);
+
+    const retry = el('button', 'state-retry');
+    retry.type = 'button';
+    retry.dataset.nav = 'state.retry';
+    retry.textContent = t('menu.retry');
+    retry.addEventListener('click', loadMenu);
+    state.append(retry);
+    return state;
+  }
+
+  const spin = el('span', 'spin');
+  spin.append(iconElement('spinner'));
+  state.append(spin);
+
+  const text = el('span', 'state-text');
+  text.textContent = t('menu.loading');
+  state.append(text);
+  return state;
+}
+
+function renderItem(section, item) {
+  const key = keyOf(section, item);
+  const active = Boolean(running) && running.baseKey === key;
+
+  const row = el('div', 'item');
+  row.dataset.key = key;
+  if (item.disabled) row.classList.add('is-disabled');
+  if (active) {
+    row.classList.add('is-running');
+    if (running.status === 'done') row.classList.add('is-done');
+    row.dataset.runKey = running.key;
+  }
+
+  const iconWrap = el('span', 'item-icon');
+  iconWrap.append(iconElement(item.icon || 'download'));
+
+  if (active) {
+    // A secondary action (e.g. "copy frame") shares the row with its main
+    // item, so show the label of whatever is actually running.
+    const activeItem = running.key === key ? item : running.item || item;
+    row.append(iconWrap, renderRunningText(activeItem), renderCancelButton());
+    return row;
+  }
+
+  const main = el('button', 'item-main');
+  main.type = 'button';
+  main.dataset.nav = key;
+  main.disabled = Boolean(item.disabled || running);
+  if (item.disabled) main.title = item.disabledReason || '';
+  main.append(iconWrap, renderItemText(item));
+  main.addEventListener('click', () => runItem(section, item, key));
+  row.append(main);
+
+  const secondary = item.secondary;
+  if (secondary) {
+    const side = el('button', 'item-side');
+    side.type = 'button';
+    side.dataset.nav = keyOf(section, secondary);
+    side.disabled = Boolean(secondary.disabled || item.disabled || running);
+    side.title = secondary.label || '';
+    side.setAttribute('aria-label', secondary.label || '');
+    side.append(iconElement(secondary.icon || 'copy'));
+    side.addEventListener('click', () => runItem(section, secondary, key));
+    row.append(side);
+  }
+
+  return row;
+}
+
+function renderItemText(item) {
+  const text = el('span', 'item-text');
+
+  const label = el('span', 'item-label');
+  label.textContent = item.label;
+  text.append(label);
+
+  const hintText = item.disabled
+    ? item.disabledReason || item.hint || ''
+    : item.hint || '';
+
+  if (hintText) {
+    const hint = el('span', 'item-hint');
+    hint.textContent = hintText;
+    text.append(hint);
+  }
+
+  return text;
+}
+
+function renderRunningText(item) {
+  const text = el('div', 'item-text');
+
+  const label = el('div', 'item-label');
+  label.textContent = item.label;
+  text.append(label);
+
+  const status = el('div', 'item-status');
+  status.dataset.runStatus = '';
+  status.textContent = statusText();
+  text.append(status);
+
+  const percent = running.status === 'done' ? 100 : percentOf(running.progress);
+  const progress = el('div', 'progress');
+  progress.dataset.runProgress = '';
+  progress.setAttribute('role', 'progressbar');
+  progress.setAttribute('aria-valuemin', '0');
+  progress.setAttribute('aria-valuemax', '100');
+  progress.setAttribute('aria-valuenow', String(percent));
+
+  const fill = el('div', 'progress-fill');
+  fill.dataset.runFill = '';
+  fill.style.width = `${percent}%`;
+  progress.append(fill);
+  text.append(progress);
+
+  return text;
+}
+
+function renderCancelButton() {
+  const cancel = el('button', 'item-side item-cancel');
+  cancel.type = 'button';
+  cancel.append(iconElement('close'));
+  cancel.dataset.nav = `${running.key}:cancel`;
+  cancel.title = t('action.cancel');
+  cancel.setAttribute('aria-label', t('action.cancel'));
+  cancel.disabled = running.status === 'done';
+  cancel.addEventListener('click', cancelRun);
+  return cancel;
+}
+
+function renderSettings() {
+  const wrapper = el('div', 'settings');
+
+  wrapper.append(
+    renderSettingGroup(
+      t('settings.language'),
+      [
+        { value: 'auto', label: t('settings.languageAuto') },
+        { value: 'en', label: 'English' },
+        { value: 'ru', label: 'Русский' },
+      ],
+      getSettings().language,
+      (value) => applySetting('language', value),
+      'settings.language',
+    ),
+    renderSettingGroup(
+      t('settings.imageFormat'),
+      [
+        { value: 'png', label: t('settings.png') },
+        { value: 'jpeg', label: t('settings.jpeg') },
+      ],
+      getSettings().imageFormat,
+      (value) => applySetting('imageFormat', value),
+      'settings.imageFormat',
+    ),
+  );
+
+  const reset = el('button', 'reset-btn');
+  reset.type = 'button';
+  reset.dataset.nav = 'settings.reset';
+  reset.textContent = t('settings.reset');
+  reset.addEventListener('click', () => {
+    resetSettings();
+    logInfo('settings reset');
+    showToast(t('settings.saved'), { type: 'info', timeout: 1500 });
+  });
+  wrapper.append(reset);
+
+  const copyLogs = el('button', 'reset-btn logs-btn');
+  copyLogs.type = 'button';
+  copyLogs.dataset.nav = 'settings.logs';
+  copyLogs.textContent = t('settings.copyLogs');
+  copyLogs.addEventListener('click', async () => {
+    const text = getLogText({ settings: getSettings() });
+    try {
+      await copyText(text);
+      logInfo('diagnostic log copied', { bytes: text.length });
+      showToast(t('toast.logsCopied'), { type: 'success', timeout: 1800 });
+    } catch (error) {
+      logError(ERR.CLIPBOARD, error, { action: 'settings.logs' });
+      showToast(t('toast.logsCopyFailed'), { type: 'error', code: ERR.CLIPBOARD });
+    }
+  });
+  wrapper.append(copyLogs);
+
+  return wrapper;
+}
+
+function renderSettingGroup(labelText, options, current, onPick, navPrefix) {
+  const group = el('div', 'set-group');
+
+  const label = el('div', 'set-label');
+  label.textContent = labelText;
+  group.append(label);
+
+  const segmented = el('div', 'segmented');
+  segmented.setAttribute('role', 'group');
+  segmented.setAttribute('aria-label', labelText);
+
+  for (const option of options) {
+    const button = el('button', 'seg-btn');
+    button.type = 'button';
+    button.dataset.nav = `${navPrefix}.${option.value}`;
+    button.textContent = option.label;
+    button.setAttribute('aria-pressed', String(option.value === current));
+    button.addEventListener('click', () => onPick(option.value));
+    segmented.append(button);
+  }
+
+  group.append(segmented);
+  return group;
+}
+
+function applySetting(key, value) {
+  if (getSettings()[key] === value) return;
+  updateSettings({ [key]: value });
+  logInfo('setting changed', { key, value });
+  showToast(t('settings.saved'), { type: 'info', timeout: 1400 });
+}
+
+/* ------------------------------------------------------------------ actions */
+
+function updateProgress() {
+  if (!running || !menuEl) return;
+
+  const row = [...menuEl.querySelectorAll('[data-run-key]')].find(
+    (node) => node.dataset.runKey === running.key,
+  );
+  if (!row) return;
+
+  const percent = running.status === 'done' ? 100 : percentOf(running.progress);
+  const fill = row.querySelector('[data-run-fill]');
+  if (fill) fill.style.width = `${percent}%`;
+
+  const bar = row.querySelector('[data-run-progress]');
+  if (bar) bar.setAttribute('aria-valuenow', String(percent));
+
+  const status = row.querySelector('[data-run-status]');
+  if (status) status.textContent = statusText();
+
+  row.classList.toggle('is-done', running.status === 'done');
+}
+
+function finishRun(key) {
+  if (resetTimer) {
+    clearTimeout(resetTimer);
+    resetTimer = 0;
+  }
+  if (!running || running.key !== key) return;
+
+  const hadFocus = document.activeElement === host;
+  running = null;
+  render();
+  if (hadFocus) focusFirst({ force: true });
+}
+
+async function runItem(section, item, baseKey) {
+  if (!item || item.disabled || running) return;
+
+  const key = keyOf(section, item);
+  const controller = new AbortController();
+
+  const session = {
+    key,
+    baseKey: baseKey || key,
+    item,
+    controller,
+    progress: 0,
+    phaseKey: 'status.preparing',
+    status: 'running',
+    cancelled: false,
+  };
+  running = session;
+
+  logInfo('run start', {
+    key,
+    item: item.id,
+    videoId: context?.videoId ?? null,
+    title: context?.title ?? null,
+  });
+
+  render();
+  focusNav(`${key}:cancel`);
+
+  const api = {
+    signal: controller.signal,
+    onProgress(ratio, phaseKey) {
+      if (session.cancelled) return;
+      session.progress = Math.min(1, Math.max(0, Number(ratio) || 0));
+      if (phaseKey) session.phaseKey = phaseKey;
+      if (running === session) updateProgress();
+    },
+  };
+
+  try {
+    await item.run(api);
+
+    if (session.cancelled) {
+      if (!session.notified) {
+        session.notified = true;
+        showToast(t('toast.cancelled'), { type: 'info' });
+      }
+      finishRun(key);
+      return;
+    }
+
+    // The menu may have been closed while the file was downloading; the
+    // download still finished, so the toast is shown regardless.
+    showToast(t(item.toastKey || 'status.done'), { type: 'success' });
+    logInfo('run finished', { key });
+    if (running !== session) return;
+
+    session.status = 'done';
+    session.progress = 1;
+    session.phaseKey = 'status.done';
+    updateProgress();
+    resetTimer = setTimeout(() => finishRun(key), RESET_SUCCESS_MS);
+  } catch (error) {
+    if (session.cancelled || controller.signal.aborted) {
+      if (!session.notified) {
+        session.notified = true;
+        showToast(t('toast.cancelled'), { type: 'info' });
+      }
+      finishRun(key);
+      return;
+    }
+
+    logError(error?.code ?? ERR.SCAN, error, { action: item.id });
+    showToast(t(errorMessageKey(error)), { type: 'error', code: error?.code });
+    if (running !== session) return;
+
+    session.status = 'error';
+    updateProgress();
+    resetTimer = setTimeout(() => finishRun(key), RESET_ERROR_MS);
+  }
+}
+
+function cancelRun() {
+  if (!running || running.cancelled) return;
+  const key = running.key;
+  logInfo('run cancelled', { key });
+  running.cancelled = true;
+  running.status = 'cancelled';
+  try {
+    running.controller.abort();
+  } catch {
+    // Nothing to abort.
+  }
+  updateProgress();
+
+  // Operations that cannot observe the signal (canvas, remux) may never
+  // reject; reset the row anyway so the menu cannot get stuck.
+  resetTimer = setTimeout(() => finishRun(key), RESET_ERROR_MS);
+}
+
+/* --------------------------------------------------------------- positioning */
+
+function positionMenu() {
+  if (!host || !menuEl || !anchorEl) return;
+
+  if (!anchorEl.isConnected) {
+    closeMenu({ restoreFocus: false });
+    return;
+  }
+
+  const anchor = anchorEl.getBoundingClientRect();
+  // offsetWidth/Height ignore the open/close transform, so the panel is
+  // placed where it will actually sit, not where its scale-0.98 preview is.
+  const width = menuEl.offsetWidth || MENU_WIDTH;
+  const height = menuEl.offsetHeight || 0;
+
+  let left;
+  let top;
+
+  if (placement === 'left') {
+    left = anchor.left - width - VIEWPORT_MARGIN;
+    top = anchor.top + anchor.height / 2 - height / 2;
+    if (left < VIEWPORT_MARGIN) left = anchor.right + VIEWPORT_MARGIN;
+  } else if (placement === 'below') {
+    left = anchor.right - width;
+    top = anchor.bottom + VIEWPORT_MARGIN;
+    if (top + height > window.innerHeight - VIEWPORT_MARGIN) {
+      top = anchor.top - height - VIEWPORT_MARGIN;
+    }
+  } else {
+    left = anchor.right - width;
+    top = anchor.top - height - VIEWPORT_MARGIN;
+    if (top < VIEWPORT_MARGIN) top = anchor.bottom + VIEWPORT_MARGIN;
+  }
+
+  const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN);
+  const maxTop = Math.max(VIEWPORT_MARGIN, window.innerHeight - height - VIEWPORT_MARGIN);
+
+  host.style.left = `${Math.round(clamp(left, VIEWPORT_MARGIN, maxLeft))}px`;
+  host.style.top = `${Math.round(clamp(top, VIEWPORT_MARGIN, maxTop))}px`;
+}
+
+function schedulePosition() {
+  if (positionFrame) return;
+  positionFrame = requestAnimationFrame(() => {
+    positionFrame = 0;
+    positionMenu();
+  });
+}
+
+/* -------------------------------------------------------------------- views */
+
+function showSettingsView() {
+  view = 'settings';
+  render();
+  focusNav('settings.back');
+}
+
+function showMenuView() {
+  view = 'menu';
+  render();
+  focusFirst({ force: true });
+}
+
+/* -------------------------------------------------------------- open / close */
+
+function bindWindowEvents() {
+  onDocPointerDown = (event) => {
+    if (!host) return;
+    const path = event.composedPath?.() ?? [];
+    if (path.includes(host)) return;
+    if (path.some((node) => node?.dataset?.ydLauncher === '1')) return;
+    if (path.some((node) => node?.id === 'yd-toast-host')) return;
+    closeMenu();
+  };
+
+  onKeyDown = (event) => {
+    if (!host) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (view === 'settings') showMenuView();
+      else closeMenu();
+      return;
+    }
+
+    const keys = ['Tab', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+
+    const navs = navList();
+    if (navs.length === 0) return;
+
+    const index = navs.indexOf(root.activeElement);
+    let next = 0;
+
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = navs.length - 1;
+    else if (event.key === 'ArrowDown' || (event.key === 'Tab' && !event.shiftKey)) {
+      next = index < 0 ? 0 : (index + 1) % navs.length;
+    } else {
+      next = index <= 0 ? navs.length - 1 : index - 1;
+    }
+
+    event.preventDefault();
+    navs[next].focus();
+  };
+
+  onViewportChange = schedulePosition;
+
+  document.addEventListener('pointerdown', onDocPointerDown, true);
+  root.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('resize', onViewportChange);
+  window.addEventListener('scroll', onViewportChange, true);
+}
+
+function unbindWindowEvents() {
+  if (onDocPointerDown) {
+    document.removeEventListener('pointerdown', onDocPointerDown, true);
+    onDocPointerDown = null;
+  }
+  if (root && onKeyDown) {
+    root.removeEventListener('keydown', onKeyDown, true);
+    onKeyDown = null;
+  }
+  if (onViewportChange) {
+    window.removeEventListener('resize', onViewportChange);
+    window.removeEventListener('scroll', onViewportChange, true);
+    onViewportChange = null;
+  }
+  if (positionFrame) {
+    cancelAnimationFrame(positionFrame);
+    positionFrame = 0;
+  }
+}
+
+export function isMenuOpen() {
+  return Boolean(host);
+}
+
+export function openMenu(anchor, options = {}) {
+  openInternal(anchor, options);
+}
+
+export function toggleMenu(anchor, options = {}) {
+  if (isMenuOpen() && anchorEl === anchor) {
+    closeMenu();
+    return;
+  }
+  openInternal(anchor, options);
+}
+
+function openInternal(anchor, { placement: preferred = 'above' } = {}) {
+  closeMenu({ restoreFocus: false });
+  dropClosingHost();
+
+  anchorEl = anchor || document.activeElement;
+  placement = preferred;
+  view = 'menu';
+  running = null;
+  sections = [];
+  loading = true;
+
+  lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  host = document.createElement('div');
+  host.id = MENU_ID;
+  host.dataset.placement = placement;
+
+  root = host.attachShadow({ mode: 'open' });
+  const style = document.createElement('style');
+  style.textContent = menuStyles;
+
+  menuEl = document.createElement('div');
+  menuEl.className = 'menu';
+  menuEl.setAttribute('role', 'dialog');
+  menuEl.setAttribute('aria-modal', 'false');
+  menuEl.setAttribute('aria-label', t('menu.title'));
+  menuEl.tabIndex = -1;
+
+  root.append(style, menuEl);
+  (document.body || document.documentElement).append(host);
+
+  applyTheme();
+  bindWindowEvents();
+
+  unsubscribeSettings = onSettingsChange(() => {
+    if (!context) return;
+    configureLocale(getSettings().language);
+    context.settings = getSettings();
+    rebuildSections();
+    render();
+  });
+
+  themeObserver = new MutationObserver(applyTheme);
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['dark', 'style'],
+  });
+  const app = document.querySelector('ytd-app');
+  if (app) {
+    themeObserver.observe(app, { attributes: true, attributeFilter: ['dark'] });
+  }
+
+  render();
+  positionMenu();
+  updateLauncherState();
+
+  requestAnimationFrame(() => {
+    menuEl?.classList.add('is-open');
+    focusFirst({ force: true });
+  });
+
+  loadMenu().catch((error) => {
+    logError(error?.code ?? ERR.SCAN, error, { stage: 'loadMenu' });
+  });
+}
+
+export function closeMenu({ restoreFocus = true } = {}) {
+  if (!host) return;
+
+  loadController?.abort();
+  loadController = null;
+  loadToken += 1;
+
+  if (resetTimer) {
+    clearTimeout(resetTimer);
+    resetTimer = 0;
+  }
+
+  unsubscribeSettings?.();
+  unsubscribeSettings = null;
+
+  themeObserver?.disconnect();
+  themeObserver = null;
+
+  unbindWindowEvents();
+
+  const focusTarget =
+    restoreFocus && lastFocus?.isConnected ? lastFocus : restoreFocus ? anchorEl : null;
+
+  // Let the panel play its 120ms close transition; a reopen removes it at once.
+  const closing = host;
+  if (menuEl) {
+    menuEl.classList.remove('is-open');
+    menuEl.classList.add('is-closing');
+  }
+  dropClosingHost();
+  closingHost = closing;
+  closeTimer = setTimeout(() => {
+    closeTimer = 0;
+    closing.remove();
+    if (closingHost === closing) closingHost = null;
+  }, CLOSE_MS);
+
+  host = null;
+  root = null;
+  menuEl = null;
+  anchorEl = null;
+  context = null;
+  sections = [];
+  loading = true;
+  view = 'menu';
+  running = null;
+  lastFocus = null;
+
+  updateLauncherState();
+
+  try {
+    focusTarget?.focus?.({ preventScroll: true });
+  } catch {
+    // The element may have gone away with a SPA navigation.
+  }
+}

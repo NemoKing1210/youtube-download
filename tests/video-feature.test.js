@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import video, { mapMergeProgress, shouldFallbackToMerge } from '../src/features/video.js';
+import { configureLocale } from '../src/i18n/index.js';
+import { DEFAULT_SETTINGS } from '../src/core/settings.js';
+
+configureLocale('en');
+
+const base = {
+  videoId: 'dQw4w9WgXcQ',
+  title: 'A/B: C',
+  settings: { ...DEFAULT_SETTINGS },
+};
+
+const progressive720 = {
+  itag: 22,
+  mimeType: 'video/mp4; codecs="avc1.64001F, mp4a.40.2"',
+  height: 720,
+  qualityLabel: '720p',
+  url: 'https://example.test/22',
+  contentLength: '1000',
+};
+
+const progressive360 = {
+  itag: 18,
+  mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+  height: 360,
+  qualityLabel: '360p',
+  url: 'https://example.test/18',
+};
+
+const adaptiveVideo720 = {
+  itag: 136,
+  mimeType: 'video/mp4; codecs="avc1.4d401f"',
+  height: 720,
+  qualityLabel: '720p',
+  url: 'https://example.test/136',
+  contentLength: '2000',
+};
+
+const adaptiveAudio = {
+  itag: 140,
+  mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+  url: 'https://example.test/140',
+  contentLength: '500',
+};
+
+function withStreaming(formats, adaptiveFormats) {
+  return { ...base, response: { streamingData: { formats, adaptiveFormats } } };
+}
+
+test('a progressive 720p stream hides the merge option', () => {
+  const items = video.buildItems(withStreaming([progressive720, progressive360], [adaptiveVideo720, adaptiveAudio]));
+
+  const progressive = items.find((item) => item.id === 'video.progressive.22');
+  assert.ok(progressive);
+  assert.equal(progressive.toastKey, 'toast.videoSaved');
+  assert.equal(items.find((item) => item.id.startsWith('video.merge')), undefined);
+  assert.equal(
+    items.find((item) => item.id === 'video.audio')?.toastKey,
+    'toast.audioSaved',
+  );
+});
+
+test('adaptive-only 720p produces a merge option with an explanation', () => {
+  const items = video.buildItems(withStreaming([progressive360], [adaptiveVideo720, adaptiveAudio]));
+  const merge = items.find((item) => item.id === 'video.merge.720');
+
+  assert.ok(merge);
+  assert.equal(merge.disabled, false);
+  assert.match(merge.hint, /merged in your browser/);
+  assert.equal(merge.toastKey, 'toast.videoSaved');
+});
+
+test('a ciphered progressive height does not hide a playable merge option', () => {
+  const ciphered720 = {
+    ...progressive720,
+    url: undefined,
+    signatureCipher: 's=abc&sp=sig&url=https%3A%2F%2Fexample.test%2F22',
+  };
+
+  const items = video.buildItems(
+    withStreaming([ciphered720, progressive360], [adaptiveVideo720, adaptiveAudio]),
+  );
+
+  assert.equal(
+    items.find((item) => item.id === 'video.progressive.22')?.disabled,
+    true,
+  );
+  assert.ok(items.find((item) => item.id === 'video.merge.720'));
+});
+
+test('cipher-only formats are disabled with a reason', () => {
+  const ciphered = {
+    itag: 18,
+    mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+    height: 360,
+    qualityLabel: '360p',
+    signatureCipher: 's=abc&sp=sig&url=https%3A%2F%2Fexample.test%2F18',
+  };
+
+  const items = video.buildItems(withStreaming([ciphered], []));
+  const item = items.find((entry) => entry.id === 'video.progressive.18');
+
+  assert.ok(item);
+  assert.equal(item.disabled, true);
+  assert.ok(item.disabledReason);
+});
+
+test('a missing player response yields one disabled explanation item', () => {
+  const items = video.buildItems(base);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].disabled, true);
+  assert.ok(items[0].disabledReason);
+});
+
+test('mapMergeProgress is monotonic across download and merge phases', () => {
+  assert.equal(mapMergeProgress('video', 0), 0);
+  assert.equal(mapMergeProgress('video', 1), 0.45);
+  assert.equal(mapMergeProgress('audio', 0), 0.45);
+  assert.equal(mapMergeProgress('audio', 1), 0.8);
+  assert.equal(mapMergeProgress('mux', 0), 0.8);
+  assert.equal(mapMergeProgress('mux', 1), 1);
+
+  assert.ok(mapMergeProgress('video', 0.5) < mapMergeProgress('video', 1));
+  assert.ok(mapMergeProgress('unknown', 0.5) >= 0);
+});
+
+test('only a refusal falls back from a progressive stream to a merged pair', () => {
+  // googlevideo refuses progressive itag 18 URLs for some clients while the
+  // same client's adaptive 360p + audio download normally.
+  assert.equal(shouldFallbackToMerge({ status: 403 }), true);
+  assert.equal(shouldFallbackToMerge({ status: 401 }), true);
+  assert.equal(shouldFallbackToMerge({ code: 'YD-3004' }), true);
+
+  // A flaky connection or a cipher-protected stream must not silently turn
+  // a one-file download into a merge.
+  assert.equal(shouldFallbackToMerge({ code: 'YD-3002' }), false);
+  assert.equal(shouldFallbackToMerge({ code: 'YD-2102' }), false);
+  assert.equal(shouldFallbackToMerge(new Error('boom')), false);
+  assert.equal(shouldFallbackToMerge(null), false);
+});

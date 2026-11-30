@@ -1,0 +1,37 @@
+{
+  "name": "youtube-download",
+  "version": "1.4.2",
+  "private": true,
+  "type": "module",
+  "description": "Userscript to download the current frame, thumbnail and video (up to 720p) from YouTube and Shorts",
+  "author": "NemoKing1210",
+  "license": "MIT",
+  "homepage": "https://github.com/NemoKing1210/youtube-download",
+  "bugs": {
+    "url": "https://github.com/NemoKing1210/youtube-download/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NemoKing1210/youtube-download.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/copy-dist.mjs",
+    "test": "node --test",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "check:version": "node scripts/check-version.mjs",
+    "verify:artifacts": "node scripts/verify-artifacts.mjs",
+    "ci": "npm run test && npm run check:i18n && npm run check:version && npm run build && npm run verify:artifacts"
+  },
+  "dependencies": {
+    "mp4box": "^2.6.0"
+  },
+  "devDependencies": {
+    "terser": "^5.49.0",
+    "vite": "^6.0.0",
+    "vite-plugin-monkey": "^5.0.9"
+  }
+}

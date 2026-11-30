@@ -1,0 +1,331 @@
+/**
+ * "Video" and "Audio" menu groups.
+ *
+ * Direct progressive formats are preferred. When a height is only available
+ * as separate DASH tracks, the menu offers a merge option that downloads the
+ * video and audio tracks and remuxes them in the browser.
+ */
+
+import { ERR, MAX_HEIGHT } from '../core/constants.js';
+import { logInfo, makeError } from '../core/log.js';
+import { fetchMediaArrayBuffer } from '../core/media.js';
+import { fetchAdaptivePair, refreshStreamUrl } from '../core/player.js';
+import { saveArrayBuffer, saveBlob } from '../core/download.js';
+import { remuxToMp4 } from '../core/remux.js';
+import { t } from '../i18n/index.js';
+import { buildFileName } from '../utils/format.js';
+import {
+  formatOptionLabel,
+  pickAudioFormat,
+  resolveStreamUrl,
+  selectAdaptivePair,
+  selectProgressiveFormats,
+} from '../utils/formats.js';
+
+/** Map a phase-local ratio (0..1) to overall merge progress (0..1). */
+export function mapMergeProgress(phase, ratio) {
+  const value = Math.min(1, Math.max(0, Number(ratio) || 0));
+
+  if (phase === 'video') return value * 0.45;
+  if (phase === 'audio') return 0.45 + value * 0.35;
+  if (phase === 'mux') return 0.8 + value * 0.2;
+  return value;
+}
+
+/**
+ * googlevideo refuses some clients' progressive URLs (itag 18) with 403,
+ * while the same clients' adaptive H.264 + AAC tracks answer normally. Only
+ * an explicit refusal is worth re-downloading as two tracks; a network
+ * failure or a cipher-protected stream is not.
+ */
+export function shouldFallbackToMerge(error) {
+  if (!error) return false;
+  return error.code === ERR.DENIED || error.status === 401 || error.status === 403;
+}
+
+function unavailableItem(reason) {
+  return {
+    id: 'video.unavailable',
+    kind: 'download',
+    icon: 'video',
+    label: t('video.none'),
+    disabled: true,
+    disabledReason: reason,
+    async run() {},
+  };
+}
+
+function fileName(ctx, quality, ext) {
+  return buildFileName(
+    ctx.settings?.fileNameTemplate,
+    { title: ctx.title, quality },
+    ext,
+  );
+}
+
+/** Ask for a freshly signed URL (another client) if the download is denied. */
+function refreshFor(ctx, format) {
+  return (options) =>
+    refreshStreamUrl(
+      ctx.videoId,
+      {
+        itag: format.itag,
+        mimeType: format.mimeType,
+        height: format.height,
+      },
+      options,
+    );
+}
+
+function progressiveItem(ctx, format) {
+  const url = resolveStreamUrl(format);
+  const quality = format.qualityLabel || `${format.height}p`;
+
+  return {
+    id: `video.progressive.${format.itag}`,
+    kind: 'download',
+    icon: 'video',
+    label: formatOptionLabel(format),
+    toastKey: 'toast.videoSaved',
+    disabled: !url,
+    disabledReason: url ? undefined : t('video.cipher'),
+
+    async run(api) {
+      if (!url) throw makeError(ERR.CIPHER);
+
+      logInfo('download start', {
+        videoId: ctx.videoId,
+        item: `progressive.${format.itag}`,
+        title: ctx.title,
+        height: format.height ?? null,
+        mime: format.mimeType ?? null,
+        contentLength: Number(format.contentLength) || 0,
+      });
+
+      api?.onProgress?.(0.02, 'status.downloading');
+
+      let buffer;
+      try {
+        buffer = await fetchMediaArrayBuffer(url, {
+          contentLength: Number(format.contentLength) || 0,
+          signal: api?.signal,
+          refreshUrl: refreshFor(ctx, format),
+          onProgress: (ratio) =>
+            api?.onProgress?.(0.02 + ratio * 0.93, 'status.downloading'),
+        });
+      } catch (error) {
+        if (!shouldFallbackToMerge(error) || !ctx.videoId) throw error;
+
+        // A refused progressive URL: the adaptive tracks at the same height
+        // are served by the same clients and can be merged into one MP4.
+        logInfo('progressive refused, trying an adaptive pair', {
+          videoId: ctx.videoId,
+          itag: format.itag,
+          height: format.height ?? null,
+          status: error?.status ?? null,
+        });
+
+        const pair = await fetchAdaptivePair(ctx.videoId, format.height, {
+          signal: api?.signal,
+          failed: url,
+        });
+        if (!pair) throw error;
+
+        await downloadMerged(ctx, pair, api, { height: format.height, quality });
+        return;
+      }
+
+      logInfo('download fetched', {
+        videoId: ctx.videoId,
+        item: `progressive.${format.itag}`,
+        bytes: buffer.byteLength,
+      });
+
+      const webm = /webm/i.test(format.mimeType || '');
+      saveArrayBuffer(
+        buffer,
+        webm ? 'video/webm' : 'video/mp4',
+        fileName(ctx, quality, webm ? 'webm' : 'mp4'),
+      );
+      api?.onProgress?.(1, 'status.done');
+    },
+  };
+}
+
+/** Download an adaptive pair and remux it into one MP4. */
+async function downloadMerged(ctx, pair, api, { height, quality }) {
+  const videoUrl = resolveStreamUrl(pair.video);
+  const audioUrl = resolveStreamUrl(pair.audio);
+  if (!videoUrl || !audioUrl) throw makeError(ERR.CIPHER);
+
+  const started = Date.now();
+  logInfo('merge start', {
+    videoId: ctx.videoId,
+    title: ctx.title,
+    height,
+    videoItag: pair.video.itag,
+    audioItag: pair.audio.itag,
+    videoBytes: Number(pair.video.contentLength) || 0,
+    audioBytes: Number(pair.audio.contentLength) || 0,
+  });
+
+  const videoBuffer = await fetchMediaArrayBuffer(videoUrl, {
+    contentLength: Number(pair.video.contentLength) || 0,
+    signal: api?.signal,
+    refreshUrl: refreshFor(ctx, pair.video),
+    onProgress: (ratio) =>
+      api?.onProgress?.(mapMergeProgress('video', ratio), 'status.downloading'),
+  });
+  logInfo('merge video fetched', { bytes: videoBuffer.byteLength });
+
+  const audioBuffer = await fetchMediaArrayBuffer(audioUrl, {
+    contentLength: Number(pair.audio.contentLength) || 0,
+    signal: api?.signal,
+    refreshUrl: refreshFor(ctx, pair.audio),
+    onProgress: (ratio) =>
+      api?.onProgress?.(mapMergeProgress('audio', ratio), 'status.downloading'),
+  });
+  logInfo('merge audio fetched', { bytes: audioBuffer.byteLength });
+
+  const blob = await remuxToMp4({
+    videoBuffer,
+    audioBuffer,
+    onProgress: (ratio) =>
+      api?.onProgress?.(mapMergeProgress('mux', ratio), 'status.merging'),
+  });
+  logInfo('merge finished', {
+    bytes: blob.size,
+    ms: Date.now() - started,
+  });
+
+  api?.onProgress?.(0.99, 'status.saving');
+  saveBlob(blob, fileName(ctx, quality, 'mp4'));
+  api?.onProgress?.(1, 'status.done');
+}
+
+function mergeItem(ctx, pair) {
+  const videoUrl = resolveStreamUrl(pair.video);
+  const audioUrl = resolveStreamUrl(pair.audio);
+  const height = Number(pair.video.height) || 0;
+  const quality = `${height}p`;
+  const size =
+    (Number(pair.video.contentLength) || 0) + (Number(pair.audio.contentLength) || 0);
+  const disabled = !videoUrl || !audioUrl;
+
+  return {
+    id: `video.merge.${height}`,
+    kind: 'download',
+    icon: 'video',
+    label: formatOptionLabel({
+      qualityLabel: quality,
+      mimeType: 'video/mp4',
+      contentLength: size || undefined,
+    }),
+    hint: t('video.mergeHint'),
+    toastKey: 'toast.videoSaved',
+    disabled,
+    disabledReason: disabled ? t('video.cipher') : undefined,
+
+    async run(api) {
+      if (!videoUrl || !audioUrl) throw makeError(ERR.CIPHER);
+      await downloadMerged(ctx, pair, api, { height, quality });
+    },
+  };
+}
+
+function audioItem(ctx, format) {
+  const url = resolveStreamUrl(format);
+  const webm = /webm/i.test(format.mimeType || '');
+
+  return {
+    id: 'video.audio',
+    kind: 'download',
+    icon: 'audio',
+    label: t('video.audioOption'),
+    hint: formatOptionLabel({
+      qualityLabel: 'AAC',
+      mimeType: format.mimeType,
+      contentLength: format.contentLength,
+    }),
+    toastKey: 'toast.audioSaved',
+    disabled: !url,
+    disabledReason: url ? undefined : t('video.cipher'),
+
+    async run(api) {
+      if (!url) throw makeError(ERR.CIPHER);
+
+      logInfo('download start', {
+        videoId: ctx.videoId,
+        item: 'audio',
+        title: ctx.title,
+        mime: format.mimeType ?? null,
+        contentLength: Number(format.contentLength) || 0,
+      });
+
+      api?.onProgress?.(0.02, 'status.downloading');
+      const buffer = await fetchMediaArrayBuffer(url, {
+        contentLength: Number(format.contentLength) || 0,
+        signal: api?.signal,
+        refreshUrl: refreshFor(ctx, format),
+        onProgress: (ratio) =>
+          api?.onProgress?.(0.02 + ratio * 0.93, 'status.downloading'),
+      });
+
+      logInfo('download fetched', { videoId: ctx.videoId, item: 'audio', bytes: buffer.byteLength });
+
+      saveArrayBuffer(
+        buffer,
+        webm ? 'audio/webm' : 'audio/mp4',
+        fileName(ctx, 'audio', webm ? 'webm' : 'm4a'),
+      );
+      api?.onProgress?.(1, 'status.done');
+    },
+  };
+}
+
+export default {
+  id: 'video',
+  titleKey: 'section.video',
+  needsResponse: true,
+
+  buildItems(ctx) {
+    if (!ctx?.videoId) {
+      return [unavailableItem(t('error.formats'))];
+    }
+
+    const streamingData = ctx?.response?.streamingData;
+    if (!streamingData) {
+      return [unavailableItem(ctx?.responseError ? t('error.player') : t('video.none'))];
+    }
+
+    const progressive = selectProgressiveFormats(streamingData, MAX_HEIGHT);
+    const pair = selectAdaptivePair(streamingData, MAX_HEIGHT);
+    const audio = pickAudioFormat(streamingData);
+
+    // A disabled (ciphered) stream must not suppress a playable merge at the
+    // same height; only formats we can actually download count here.
+    const playableProgressiveHeights = new Set(
+      progressive
+        .filter((format) => resolveStreamUrl(format))
+        .map((format) => Number(format.height)),
+    );
+
+    const items = [];
+
+    // A merged stream is only offered when this height has no playable
+    // progressive twin.
+    if (pair && !playableProgressiveHeights.has(Number(pair.video.height))) {
+      items.push(mergeItem(ctx, pair));
+    }
+
+    for (const format of progressive) {
+      items.push(progressiveItem(ctx, format));
+    }
+
+    if (audio) {
+      items.push(audioItem(ctx, audio));
+    }
+
+    return items.length > 0 ? items : [unavailableItem(t('video.none'))];
+  },
+};
