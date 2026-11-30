@@ -1,147 +1,274 @@
 # Changelog
 
-Все заметные изменения проекта. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии — [SemVer](https://semver.org/lang/ru/).
+All notable changes to this project are documented in this file.
 
-## [1.4.2] — 2026-11-30
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-### Исправлено
+## [Unreleased]
 
-- `YD-5101` («no audio samples») после того, как обе дорожки уже скачались. Для фрагментированного потока mp4box сообщает `nb_samples = 0`, а склейка передавала это значение как размер батча извлечения — и не получала ни одного сэмпла. Теперь при неизвестном количестве запрашиваются все сэмплы; ошибка возникала на длинной аудиодорожке (23 МБ), где счётчик в `moov` не заполнен.
-- Длина файла берётся из ответа на пробный диапазон `bytes=0-1`, а не из метаданных формата. У свежего URL того же `itag` размер может отличаться (в отчёте — 23 098 259 байт в метаданных против 23 099 010 у выданного URL): по устаревшему значению план чанков обрезал последние байты, и mp4box получал обрезанный фрагмент. Расхождение пишется в журнал (`media total differs from format metadata`).
+## [1.4.2] - 2026-11-30
 
-## [1.4.1] — 2026-11-30
+### Fixed
 
-### Исправлено
+- `YD-5101` ("no audio samples") when both tracks had already downloaded. For a
+  fragmented stream mp4box reports `nb_samples = 0`, and the merge passed that
+  value on as the sample-extraction batch size, so it extracted nothing. With an
+  unknown count all samples are requested now; the bug showed up on the long
+  audio track (23 MB) whose `moov` counter is unfilled.
+- The file length comes from the `bytes=0-1` probe response, not from the
+  format metadata. A fresh URL for the same `itag` can serve a different size
+  (the report showed 23,098,259 bytes in metadata against 23,099,010 for the
+  URL it received): planning chunks from the stale value cut off the last bytes
+  and mp4box got a truncated fragment. A mismatch is written to the journal
+  (`media total differs from format metadata`).
 
-- `YD-3004` при скачивании прогрессивного потока (itag 18, 360p). По журналу диагностики видно, что `googlevideo` отклоняет прогрессивный URL, а обновление ссылки у всех запасных клиентов снова возвращало тот же itag 18. Замер подтверждает: у `ANDROID_VR` прогрессивный itag 18 отвечает `403`, тогда как адаптивные 136/140 отдают `206`. Теперь после явного отказа (`401/403`) прогрессивная загрузка автоматически переключается на адаптивные дорожки того же разрешения (H.264 + AAC) и склеивает их в MP4: качество и звук сохраняются, пользователю не нужно выбирать другой пункт.
-- `pickPlayableUrl` больше не подставляет видеодорожку без звука вместо мультиплексированного потока. Такой URL сохранился бы как файл без аудио под именем прогрессивной загрузки; если мультиплексированного варианта нет, загрузка уходит в склейку.
-- В журнал добавлены ответы запасного пути через `fetch` страницы (статус пробы диапазона и основного запроса): по ним видно, доходит ли заголовок `Range` до `googlevideo` в конкретном менеджере юзерскриптов.
+## [1.4.1] - 2026-11-30
 
-## [1.4.0] — 2026-11-30
+### Fixed
 
-### Добавлено
+- `YD-3004` when downloading a progressive stream (itag 18, 360p). The
+  diagnostics log showed `googlevideo` rejecting the progressive URL while URL
+  refreshes across every fallback client kept returning the same itag 18. A
+  measurement confirms it: `ANDROID_VR` answers `403` for progressive itag 18
+  while adaptive 136/140 answer `206`. After an explicit refusal (`401/403`)
+  the progressive download now switches to the adaptive tracks of the same
+  resolution (H.264 + AAC) and merges them into MP4: quality and audio are
+  preserved and the user does not have to pick another row.
+- `pickPlayableUrl` no longer substitutes a video-only track for a multiplexed
+  stream. Such a URL would have been saved as a file without audio under the
+  progressive download's name; when there is no multiplexed variant the download
+  goes to the merge instead.
+- The journal now records the fallback path through the page's `fetch` (the
+  range probe status and the main request status): it shows whether the `Range`
+  header reaches `googlevideo` in a given userscript manager.
 
-- В настройках под кнопкой «Сбросить настройки» появилась кнопка **«Скопировать логи»**: она кладёт в буфер обмена диагностический отчёт с версией, временем, адресом страницы (только `v=<id>`), User-Agent, менеджером юзерскриптов, настройками и журналом последних 400 событий. Отчёт можно переслать как есть: подписанные параметры медиаURL (`pot`, `expire`, `n`) в него не попадают — от ссылки остаются хост, `itag` и `mime`.
-- Журналируются все ключевые шаги загрузки: источник player response, каждый запрос к запасным клиентам (клиент, режим cookie, статус, число прямых ссылок), проба `bytes=0-1`, отказы диапазонов с хостом и смещением, перезапросы URL по чанкам, каждый кандидат медиазагрузки, размеры дорожек, параметры и результат склейки, сохранение файла, запуск/отмена/завершение пункта меню, смена и сброс настроек.
-- Ошибки попадают в журнал с кодом, HTTP-статусом, фрагментом тела ответа, причиной и диагностикой `media` — по нему видно, был ли отказ со стороны IP или плеер не выдал свежих ссылок.
+## [1.4.0] - 2026-11-30
 
-### Изменено
+### Added
 
-- `debug`/`info` по-прежнему печатаются в консоль только при `yd_debug=1`, но теперь всегда записываются в журнал; `warn`/`error` печатаются всегда.
+- A **Copy logs** button in the settings under **Reset to defaults**: it puts a
+  diagnostic report on the clipboard with the version, time, page address (only
+  `v=<id>`), user agent, userscript manager, settings and the last 400 journal
+  entries. The report can be forwarded as is: signed media URL parameters
+  (`pot`, `expire`, `n`) never enter it — a link keeps only the host, `itag` and
+  `mime`.
+- Every key download step is journaled: the player-response source, each
+  fallback-client request (client, cookie mode, status, direct URL count), the
+  `bytes=0-1` probe, range refusals with host and offset, URL refreshes per
+  chunk, each media-download candidate, track sizes, merge parameters and
+  result, file saving, item start/cancel/finish, and settings changes and reset.
+- Errors enter the journal with their code, HTTP status, response body excerpt,
+  cause and `media` diagnostics — enough to tell an IP-side refusal from the
+  player not issuing fresh URLs.
 
-## [1.3.2] — 2026-11-29
+### Changed
 
-### Исправлено
+- `debug`/`info` still print to the console only with `yd_debug=1`, but are now
+  always written to the journal; `warn`/`error` always print.
 
-- Полоса прогресса доходила до 100% и начинала заново по кругу. Причина: менеджер юзерскриптов может отбросить заголовок `Range`, и тогда `googlevideo.com` отвечает `200` **всем файлом** на каждый запрос чанка. Каждый чанк скачивал весь файл, не проходил проверку точного размера, попытка считалась неудачной и запускалась с нуля — уже после заполненной полосы.
-- Медиазагрузка теперь всегда начинается с пробного запроса `bytes=0-1`. Если сервер ответил `206`, диапазоны поддерживаются и файл качается чанками; если ответил `200`, тело пробы и есть весь файл — оно проверяется теми же правилами, что и готовая загрузка, и используется сразу, без повторных скачиваний.
-- Прогресс загрузки больше не обнуляется на исправном пути: полный файл отдаётся с прогрессом `1` из первого же запроса.
+## [1.3.2] - 2026-11-29
 
-## [1.3.1] — 2026-11-29
+### Fixed
 
-### Исправлено
+- The progress bar reached 100% and then started over. Cause: a userscript
+  manager can drop the `Range` header, and `googlevideo.com` then answers `200`
+  with **the whole file** to every chunk request. Each chunk downloaded the whole
+  file, failed the exact-size check, counted as a failed attempt and restarted —
+  after the bar had already filled.
+- A media download now always starts with a `bytes=0-1` probe. A `206` means
+  ranges work and the file downloads in chunks; a `200` means the probe body is
+  the whole file — it passes the same checks as a finished download and is used
+  immediately without repeat downloads.
+- Download progress no longer resets on the healthy path: the whole file is
+  delivered with progress `1` from the first request.
 
-- Запасные клиенты YouTube запрашиваются в правильном режиме cookie. Мобильные клиенты (`ANDROID_VR`, `VISIONOS`, `IOS_PRODUCER`, `ANDROID`) теперь опрашиваются **без** cookie сессии — как в yt-dlp; с cookie сайта YouTube может ответить им SABR-заглушками вместо прямых ссылок, и тогда скачивать нечего. `TVHTML5`, наоборот, сначала получает cookie, потому что работает именно с сессией. Если режим не дал прямых ссылок, тот же клиент автоматически переспрашивается в другом режиме.
-- Ошибка `YD-3004` теперь содержит диагностику в консоли даже без `yd_debug`: `error.media` с хостом отклонённого запроса, числом запросов нового URL и числом случаев, когда плеер новых URL не выдал. Это отличает блокировку со стороны IP от отказа запасных клиентов.
+## [1.3.1] - 2026-11-29
 
-## [1.3.0] — 2026-11-29
+### Fixed
 
-### Исправлено
+- YouTube fallback clients are requested in the correct cookie mode. Mobile
+  clients (`ANDROID_VR`, `VISIONOS`, `IOS_PRODUCER`, `ANDROID`) are now queried
+  **without** the session cookie, as yt-dlp does; with the YouTube site cookie
+  they can answer these clients with SABR stubs instead of direct URLs, leaving
+  nothing to download. `TVHTML5`, on the other hand, gets the cookie first
+  because it works with the session. If one mode produced no direct URLs, the
+  same client is re-queried in the other mode.
+- `YD-3004` now carries diagnostics in the console even without `yd_debug`:
+  `error.media` with the refused request host, the number of new-URL requests and
+  the number of times the player issued no new URL. That separates an IP-side
+  block from fallback-client refusal.
 
-- `HTTP 403` («YouTube отклонил запрос», `YD-3004`) — и для видео, и для звука. Причина найдена замерами на живом `googlevideo.com`: файл отдаётся только на явно указанный диапазон (`Range`), а обычный GET отклоняется; кроме того, один выданный URL отдаёт лишь несколько мегабайт, после чего отвечает `403`. Поэтому:
-  - все медиазапросы идут диапазонами, в том числе когда файл помещается в один запрос; если длина потока неизвестна, она узнаётся пробным запросом `bytes=0-1` из `Content-Range`;
-  - отказ `401/403` больше не повторяется на том же URL — это только тратит его лимит;
-  - при отказе скачивание **продолжается с того же места по новому URL**: плеер запрашивается заново, а клиент, выдавший отклонённый URL, спрашивается последним. Итоговый размер совпадает с заявленным. Проверено на живом видео: 26 455 880 байт видео + 3 449 447 байт звука скачаны полностью, склеены в MP4 1280×720 (H.264 + AAC) и декодированы `ffmpeg` без ошибок.
-- Запасные клиенты YouTube обновлены по актуальному списку yt-dlp: `TVHTML5` (не требует PO-токена, пользуется cookie сессии), `ANDROID_VR 1.65.10`, `VISIONOS 1.02`, `IOS_PRODUCER 0.147.945` (только H.264 + AAC), `ANDROID 21.26.364`. Прежние `TVHTML5_SIMPLY_EMBEDDED_PLAYER 2.0` и `IOS 20.10.4` уже не отдают прямых ссылок — вместо них приходят SABR-заглушки. Запросы несут `X-YouTube-Client-Name`/`X-YouTube-Client-Version` и `visitorData` страницы.
-- Ответ запасного клиента больше не подменяет видео другим разрешением: если нужного качества нет, загрузка завершается ошибкой, а не сохраняет 360p под именем 720p.
-- Сохраняются все пригодные ответы клиентов, поэтому отказ одного из них не блокирует скачивание.
+## [1.3.0] - 2026-11-29
 
-### Изменено
+### Fixed
 
-- Размер range-чанка снижен до 2 МБ: отказ одного URL больше не отбрасывает уже скачанное и не заставляет качать файл заново.
-- Прогресс загрузки не откатывается назад, когда чанк перезапрашивается по новому URL.
+- `HTTP 403` ("YouTube refused the request", `YD-3004`) for both video and
+  audio. Measurements on live `googlevideo.com` found the cause: the file is
+  served only for an explicit range (`Range`), while a plain GET is refused;
+  also, one issued URL serves only a few megabytes and then answers `403`.
+  Therefore:
+  - all media requests are range requests, including when the file fits in one
+    request; an unknown stream length is learned from a `bytes=0-1` probe via
+    `Content-Range`;
+  - a `401/403` refusal is no longer retried on the same URL — that only spends
+    its limit;
+  - on a refusal the download **continues from the same offset on a new URL**:
+    the player is queried again, and the client that issued the refused URL is
+    queried last. The final size matches the declared one. Verified on a live
+    video: 26,455,880 bytes of video + 3,449,447 bytes of audio downloaded in
+    full, merged into a 1280×720 MP4 (H.264 + AAC) and decoded by `ffmpeg`
+    without errors.
+- YouTube fallback clients updated to the current yt-dlp list: `TVHTML5` (needs
+  no PO token, uses the session cookie), `ANDROID_VR 1.65.10`, `VISIONOS 1.02`,
+  `IOS_PRODUCER 0.147.945` (H.264 + AAC only), `ANDROID 21.26.364`. The former
+  `TVHTML5_SIMPLY_EMBEDDED_PLAYER 2.0` and `IOS 20.10.4` no longer return direct
+  URLs — they return SABR stubs. Requests carry
+  `X-YouTube-Client-Name`/`X-YouTube-Client-Version` and the page's
+  `visitorData`.
+- A fallback client's answer no longer substitutes another resolution: if the
+  wanted quality is missing, the download fails instead of saving 360p under a
+  720p name.
+- Every usable client answer is kept, so one client's refusal does not block the
+  download.
 
-## [1.2.1] — 2026-11-29
+### Changed
 
-### Исправлено
+- The range chunk size dropped to 2 MB: one URL's refusal no longer discards
+  what was already downloaded or forces a full re-download.
+- Download progress no longer resets when a chunk is re-requested on a new URL.
 
-- Вместо видео мог сохраняться файл в несколько байт. Ответ `200` с текстом ошибки, пустой SABR-ответ или обрезанное тело больше не считаются успешной загрузкой: медиаответы проверяются по типу (`video/*`, `audio/*`, `application/octet-stream`), по `Content-Length` и по минимальному размеру 1 КБ. Неподходящий кандидат пропускается; если не подошёл ни один, показывается ошибка, а не сохраняется мусор.
-- Поток теперь опознаётся по `itag` (+ `mime`), а не по `id`: у всех форматов одного видео `id` общий, из-за чего для видео мог вернуться захваченный URL аудиодорожки или другого формата. `id` остался только дополнительной проверкой.
-- SABR-URL больше не переиспользуется для скачивания: GET по такому адресу не отдаёт файл, от него берётся только PO-токен.
-- Результат склейки проверяется: в MP4 должны присутствовать `moov` и `mdat`, размер — не меньше 1 КБ; иначе `YD-5101` вместо битого файла.
-- Захваченные URL разных видео больше не перезаписывают друг друга при совпадении `itag`.
+## [1.2.1] - 2026-11-29
 
-## [1.2.0] — 2026-11-29
+### Fixed
 
-### Изменено
+- A few-byte file could be saved instead of the video. A `200` response carrying
+  an error page, an empty SABR answer or a truncated body no longer counts as a
+  successful download: media responses are checked by type (`video/*`,
+  `audio/*`, `application/octet-stream`), by `Content-Length` and by a 1 KB
+  minimum. An unsuitable candidate is skipped; if none fits, an error is shown
+  instead of saving garbage.
+- A stream is identified by `itag` (+ `mime`), not by `id`: every format of one
+  video shares the same `id`, which could return a captured audio or other
+  format URL for the video. `id` remains only an additional check.
+- A SABR URL is no longer reused for downloading: a GET on such an address does
+  not serve the file; only its PO token is taken from it.
+- The merge result is validated: the MP4 must contain a `moov` and `mdat` box and
+  be at least 1 KB; otherwise `YD-5101` instead of a broken file.
+- Captured URLs of different videos no longer overwrite each other when `itag`
+  matches.
 
-- Меню оформлено в визуальном языке YouTube: поверхность `#fff` / `#282828`, радиус 12px, строки с подсветкой 8px, иконки 24px без плашек, Roboto 14px, акценты `#065fd4` / `#3ea6ff`. В шапке — заголовок и название видео, секции разделены тонкими линиями, в подвале — настройки и версия.
-- Настройки перерисованы как чипы фильтров YouTube: выбранный вариант инвертирован; кнопки копирования и отмены — круглые иконочные кнопки 40px.
-- Тосты стали нативными снекбарами: тёмная плашка в светлой теме, светлая в тёмной, без цветной полосы.
-- Позиционирование меню использует `offsetWidth`/`offsetHeight`, поэтому анимация масштаба не сдвигает панель.
+## [1.2.0] - 2026-11-29
 
-### Добавлено
+### Changed
 
-- Анимации: появление меню масштабом и сдвигом от кнопки (своя траектория для позиций сверху, снизу и слева), плавное закрытие перед удалением из DOM, каскадное появление секций, анимация строки прогресса, переходы наведения и нажатия.
-- Кольца фокуса у кнопки скачивания, пунктов меню и чипов для клавиатурной навигации.
-- Поддержка `prefers-reduced-motion`: все анимации меню и тостов отключаются.
+- The menu follows YouTube's visual language: `#fff` / `#282828` surface, 12 px
+  radius, 8 px row highlights, 24 px icons without chips, Roboto 14 px,
+  `#065fd4` / `#3ea6ff` accents. The header holds the title and the video name,
+  sections are separated by thin lines, and the footer holds settings and the
+  version.
+- Settings are drawn as YouTube filter chips: the selected option is inverted;
+  the copy and cancel buttons are 40 px round icon buttons.
+- Toasts became native snackbars: a dark bar in the light theme, a light one in
+  the dark theme, without a colored stripe.
+- Menu positioning uses `offsetWidth`/`offsetHeight`, so the scale animation
+  does not shift the panel.
 
-## [1.1.3] — 2026-11-29
+### Added
 
-### Исправлено
+- Animations: the menu appears by scaling and moving from the button (its own
+  path for the above, below and left placements), closes smoothly before being
+  removed from the DOM, sections rise in a cascade, the progress row animates,
+  and hover/press transitions exist.
+- Focus rings on the download button, menu rows and chips for keyboard
+  navigation.
+- `prefers-reduced-motion` support: all menu and toast animations are disabled.
 
-- `HTTP 403` от `googlevideo.com`. Скачивание теперь переиспользует точный URL, который запрашивал сам плеер: в нём уже расшифрован параметр `n` и подставлен PO-токен. Токен, перехваченный у одного формата, применяется ко всем форматам того же видео.
-- Запросы плеера перехватываются в момент отправки (прозрачные обёртки `fetch`/`XMLHttpRequest`) и через Resource Timing; служебные параметры `range`, `rn`, `rbum` снимаются, чтобы скачивать файл целиком. Токен из SABR-запроса без `id` тоже сохраняется.
-- Если в ответе плеера есть только SABR-заглушки или поток отвечает `403`, скрипт запрашивает свежие URL у альтернативных клиентов YouTube (TV embedded, Android VR, iOS).
-- Отказ `403` показывается отдельным кодом `YD-3004` с понятным текстом; тело ответа `googlevideo` пишется в консоль при `yd_debug=1`.
-- Зашифрованный прогрессивный поток больше не скрывает доступную склейку того же разрешения.
-- Отмена теперь прерывает и скачивание обложки.
-- Сканирование DOM не «голодает» при непрерывных мутациях YouTube: дебаунс заменён на троттлинг.
-- Строка прогресса при копировании кадра показывает «Копировать», а не «Сохранить кадр».
-- Сетевые ошибки сохраняют HTTP-статус и фрагмент тела ответа для диагностики.
+## [1.1.3] - 2026-11-29
 
-## [1.1.2] — 2026-11-29
+### Fixed
 
-### Исправлено
+- `HTTP 403` from `googlevideo.com`. The download now reuses the exact URL the
+  player itself requested: its `n` parameter is already solved and its PO token
+  is already attached. A token captured for one format is applied to every
+  format of the same video.
+- Player requests are intercepted at send time (transparent `fetch` /
+  `XMLHttpRequest` wrappers) and through Resource Timing; the service
+  parameters `range`, `rn` and `rbum` are stripped so the whole file can be
+  requested. A token from a SABR request without an `id` is kept too.
+- If the player response has only SABR stubs, or the stream answers `403`, the
+  script requests fresh URLs from alternative YouTube clients (TV embedded,
+  Android VR, iOS).
+- A `403` refusal is shown with its own `YD-3004` code and a clear message; the
+  `googlevideo` body goes to the console with `yd_debug=1`.
+- An encrypted progressive stream no longer hides the available merge of the
+  same resolution.
+- Cancel now interrupts the thumbnail download too.
+- DOM scanning no longer starves under continuous YouTube mutations: debounce
+  replaced by throttling.
+- The progress row says "Copy" rather than "Save frame" while copying a frame.
+- Network errors keep the HTTP status and a response body excerpt for
+  diagnostics.
 
-- `HTTP 403` при скачивании с `googlevideo.com`. Загрузка теперь: повторяет запрос после короткой паузы (свежие подписанные URL иногда отдают 403), подставляет PO-токен (`pot`), перехваченный из собственных запросов плеера, и делает запасную попытку через `fetch` страницы с её `Origin`/`Referer` — как это делает сам плеер.
-- Сетевые ошибки сохраняют HTTP-статус (`error.status`), чтобы выбирать стратегию повтора и точнее диагностировать сбой.
-- Поддержан `Referer` для медиазапросов через `GM_xmlhttpRequest`.
+## [1.1.2] - 2026-11-29
 
-## [1.1.1] — 2026-11-29
+### Fixed
 
-### Исправлено
+- `HTTP 403` when downloading from `googlevideo.com`. The download now retries
+  after a short pause (fresh signed URLs sometimes answer `403`), attaches the
+  PO token (`pot`) captured from the player's own requests, and makes a fallback
+  attempt through the page's `fetch` with its `Origin`/`Referer` — the way the
+  player does.
+- Network errors keep the HTTP status (`error.status`) to choose a retry
+  strategy and diagnose the failure precisely.
+- `Referer` is supported for media requests through `GM_xmlhttpRequest`.
 
-- Ошибка `YD-1001` / `TypeError: This document requires 'TrustedHTML' assignment` на YouTube: иконки и элементы меню больше не вставляются через `innerHTML`, а строятся DOM-узлами (`iconElement`). Кнопка и меню снова отрисовываются.
-- Добавлен регрессионный тест, запрещающий `innerHTML`, `outerHTML` и `insertAdjacentHTML` в исходниках.
+## [1.1.1] - 2026-11-29
 
-## [1.1.0] — 2026-11-29
+### Fixed
 
-### Изменено
+- `YD-1001` / `TypeError: This document requires 'TrustedHTML' assignment` on
+  YouTube: icons and menu elements are no longer inserted through `innerHTML`
+  but built as DOM nodes (`iconElement`). The button and menu render again.
+- A regression test forbids `innerHTML`, `outerHTML` and `insertAdjacentHTML` in
+  the sources.
 
-- Кнопка скачивания переехала в панель действий под видео (`#top-level-buttons-computed`) и оформлена как родная круглая кнопка YouTube: 36×36, тональный фон, заливная иконка 24×24, тултип «Скачать».
-- Отступ кнопки подстраивается под gap контейнера или margin соседних кнопок.
-- Меню теперь открывается вниз под кнопкой действий.
-- Если панель действий недоступна, кнопка временно показывается в панели управления плеером.
+## [1.1.0] - 2026-11-29
 
-## [1.0.0] — 2026-11-29
+### Changed
 
-### Добавлено
+- The download button moved to the action bar under the video
+  (`#top-level-buttons-computed`) and is styled as a native round YouTube
+  button: 36×36, tonal background, filled 24×24 icon, "Download" tooltip.
+- The button's spacing adapts to the container's gap or the neighbouring
+  buttons' margin.
+- The menu now opens downwards under the action button.
+- If the action bar is unavailable, the button temporarily appears in the
+  player's control bar.
 
-- Кнопка скачивания в панели управления плеером и в панели действий Shorts.
-- Меню в Shadow DOM: текущий кадр, обложка, видео, звук; светлая и тёмная темы, клавиатурная навигация.
-- Сохранение текущего кадра в PNG/JPEG и копирование кадра в буфер обмена.
-- Сохранение самой большой доступной обложки с запасными вариантами URL.
-- Прогрессивные форматы до 720p с прямым скачиванием.
-- Склейка DASH-дорожек H.264 + AAC в MP4 средствами `mp4box.js` прямо в браузере.
-- Скачивание только звука в M4A/WebM.
-- Параллельные Range-запросы, прогресс, отмена, обработка ошибок с кодами `YD-####`.
-- Настройки: язык (авто/en/ru), формат кадра, сброс; сохранение в `localStorage`.
-- Локализация RU/EN с проверкой паритета ключей в CI.
-- Отслеживание SPA-навигации YouTube и повторная инъекция кнопок.
+## [1.0.0] - 2026-11-29
 
-### Известные ограничения
+### Added
 
-- Качество ограничено 720p.
-- Потоки с `signatureCipher` не поддерживаются и отключены в меню.
-- Склейка поддерживает только H.264/AAC в MP4.
+- A download button in the player control bar and in the Shorts action rail.
+- A Shadow DOM menu: current frame, thumbnail, video, audio; light and dark
+  themes, keyboard navigation.
+- Saving the current frame as PNG/JPEG and copying it to the clipboard.
+- Saving the largest available thumbnail with URL fallbacks.
+- Progressive formats up to 720p with direct downloads.
+- Merging DASH H.264 + AAC tracks into an MP4 with `mp4box.js` in the browser.
+- Audio-only downloads as M4A/WebM.
+- Parallel range requests, progress, cancellation and `YD-####` error codes.
+- Settings: language (auto/en/ru), frame format, reset; stored in
+  `localStorage`.
+- RU/EN localization with key-parity checking in CI.
+- Tracking YouTube SPA navigation and re-injecting the buttons.
+
+### Known limitations
+
+- Quality is capped at 720p.
+- Streams with `signatureCipher` are unsupported and disabled in the menu.
+- Merging supports H.264/AAC in MP4 only.
+
+[Unreleased]: https://github.com/NemoKing1210/youtube-download/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.4.2
