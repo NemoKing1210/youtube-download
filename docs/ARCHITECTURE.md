@@ -56,8 +56,11 @@ test/                    node:test, по одному файлу на модул
    перерисовку.
 3. **Кнопка.** `launcher.js` по `scan` ищет контейнеры YouTube и создаёт ровно
    одну кнопку на страницу, удаляя устаревшие. Watch/live — панель действий
-   `ytd-watch-metadata #top-level-buttons-computed` (круглая тональная кнопка в
-   стиле родных), запасной вариант — `.ytp-right-controls`, последний — плавающая
+   `ytd-watch-metadata #top-level-buttons-computed`: кнопка собирается из
+   разметки и классов родной tonal-кнопки YouTube (40 px круг, rim light,
+   ripple, hover и родная подсказка `tp-yt-paper-tooltip`; список классов
+   читается у живой кнопки Download/Share, чтобы совпадать с A/B-вариантом).
+   Запасной вариант — `.ytp-right-controls`, последний — плавающая
    кнопка в правом верхнем углу `#movie_player` / `.html5-video-player` (внутри
    плеера, поэтому работает и в полноэкранном режиме); Shorts — панель
    действий активного reel, иначе плавающая кнопка, которую `placeShortsButton()`

@@ -1,10 +1,17 @@
 /**
  * Launcher styles are injected into the page itself (not a shadow root),
  * because the launcher must sit inside YouTube's own control bar.
+ *
+ * The action-bar button deliberately has no look of its own: YouTube's
+ * `.ytSpecButtonShapeNext*` classes, copied from a native icon button, paint it
+ * exactly like Share and Download. The rules below cover the player chrome and
+ * floating fallbacks, plus a zero-specificity fallback for the action button in
+ * case YouTube ever drops those classes.
  */
 
 export const launcherStyles = `
-  .yd-launcher {
+  /* Player controls and the floating overlay fallback. */
+  .yd-launcher:not(.yd-launcher--action) {
     position: relative;
     display: inline-flex !important;
     align-items: center;
@@ -22,54 +29,73 @@ export const launcherStyles = `
     cursor: pointer;
     transition: opacity 0.1s ease, color 0.1s ease;
   }
-  .yd-launcher:hover { opacity: 1; }
-  .yd-launcher:focus-visible {
+  .yd-launcher:not(.yd-launcher--action):hover { opacity: 1; }
+  .yd-launcher:not(.yd-launcher--action):focus-visible {
     outline: 2px solid #3ea6ff;
     outline-offset: 2px;
   }
-  .yd-launcher svg {
+  .yd-launcher:not(.yd-launcher--action) svg {
     width: 24px;
     height: 24px;
     display: block;
     pointer-events: none;
   }
-  .yd-launcher[data-yd-open='1'] { color: #3ea6ff; }
+  .yd-launcher:not(.yd-launcher--action)[data-yd-open='1'] { color: #3ea6ff; }
+  .yd-launcher:not(.yd-launcher--action) :where(yt-touch-feedback-shape, yt-light-shape) {
+    display: none;
+  }
 
-  /* Action-bar variant: matches YouTube's own circular tonal icon buttons. */
-  .yd-launcher--action {
-    width: 36px;
-    height: 36px;
-    min-height: 0;
+  /* Action bar: the button is wrapped like YouTube's own button renderer so
+     the paper tooltip has the same parent a native button would have. */
+  .yd-launcher-host {
+    display: inline-block;
     flex: none;
     margin-left: 8px;
-    border-radius: 50%;
+  }
+  .yd-launcher-host > .yd-launcher {
+    margin: 0;
+  }
+
+  /* Fallback only: zero specificity, so every YouTube rule that does exist
+     wins. Values mirror the computed style of the native tonal icon button. */
+  :where(.yd-launcher--action) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 20px;
     background: rgba(0, 0, 0, 0.05);
     color: #0f0f0f;
+    font-size: 14px;
+    line-height: 40px;
     opacity: 1;
-    transition: background-color 0.1s ease, color 0.1s ease;
+    position: relative;
+    cursor: pointer;
   }
-  .yd-launcher--action:hover {
-    background: rgba(0, 0, 0, 0.1);
-    opacity: 1;
-  }
-  .yd-launcher--action:active { background: rgba(0, 0, 0, 0.16); }
-  html[dark] .yd-launcher--action {
+  :where(.yd-launcher--action:hover) { background: rgba(0, 0, 0, 0.1); }
+  :where(.yd-launcher--action:active) { background: rgba(0, 0, 0, 0.16); }
+  :where(html[dark], ytd-app[dark]) :where(.yd-launcher--action) {
     background: rgba(255, 255, 255, 0.1);
     color: #f1f1f1;
   }
-  html[dark] .yd-launcher--action:hover {
+  :where(html[dark], ytd-app[dark]) :where(.yd-launcher--action:hover) {
     background: rgba(255, 255, 255, 0.2);
   }
-  html[dark] .yd-launcher--action:active {
+  :where(html[dark], ytd-app[dark]) :where(.yd-launcher--action:active) {
     background: rgba(255, 255, 255, 0.26);
   }
-  html[dark] .yd-launcher--action[data-yd-open='1'] { color: #3ea6ff; }
-  .yd-launcher--action svg { width: 24px; height: 24px; }
 
   /* Last-resort overlay: both the action bar and the player controls are
      missing, so the button floats over the player itself. Kept inside the
-     player element so it also survives fullscreen. */
-  .yd-launcher--overlay {
+     player element so it also survives fullscreen. The doubled class beats the
+     generic .yd-launcher:not(...) rule above. */
+  .yd-launcher.yd-launcher--overlay {
     position: absolute;
     top: 12px;
     right: 12px;
@@ -85,9 +111,8 @@ export const launcherStyles = `
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
     transition: background-color 0.12s ease, transform 0.12s ease;
   }
-  .yd-launcher--overlay:hover { background: rgba(0, 0, 0, 0.82); }
-  .yd-launcher--overlay:active { transform: scale(0.94); }
-  .yd-launcher--overlay svg { width: 22px; height: 22px; }
+  .yd-launcher.yd-launcher--overlay:hover { background: rgba(0, 0, 0, 0.82); }
+  .yd-launcher.yd-launcher--overlay:active { transform: scale(0.94); }
 
   #yd-shorts-launcher {
     position: fixed;

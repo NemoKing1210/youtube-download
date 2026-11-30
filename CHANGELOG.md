@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.6] - 2026-11-30
+
+### Changed
+
+- The download button in the watch action bar is now built from YouTube's own
+  spec-button markup and classes. It matches the native Share and Download
+  circle exactly (40 px tonal circle, rim light, press ripple, hover and focus
+  states) instead of the slightly smaller custom-drawn 36 px button.
+- The button now shows YouTube's native `tp-yt-paper-tooltip` instead of the
+  browser title tooltip; its text still follows the interface language.
+
 ## [1.8.5] - 2026-11-30
 
 ### Changed
