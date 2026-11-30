@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-A userscript that adds one tidy download button to YouTube. A single menu saves
+A userscript that adds a tidy download button to YouTube. A single menu saves
 the current video frame, the thumbnail, the video (up to 720p) or its audio
 track — on regular videos, live streams and Shorts alike.
 
@@ -73,12 +73,12 @@ maintainers: [docs/DEVELOPMENT.md § Releasing](docs/DEVELOPMENT.md#releasing).
 
 ## How to use
 
-- **Regular video and live stream.** The round download button sits in the
-  action bar under the video — next to **Share**, **Save** and YouTube's own
-  download button, in the same tonal style. The menu opens below it. If YouTube
-  has not rendered that bar, the button temporarily moves to the player's right
-  control bar (left of the gear); if that bar is missing too, it floats in the
-  player's top-right corner.
+- **Regular video and live stream.** The round download button appears twice:
+  in the action bar under the video — next to **Share**, **Save** and YouTube's
+  own download button, in the same tonal style — and in the player's right
+  control bar, left of the gear. Both open the same menu (below and above the
+  button respectively). If the action bar is missing, the player button stays;
+  if both bars are missing, the button floats in the player's top-right corner.
 - **Shorts.** The button appears in the action rail on the right; if the markup
   changes, it falls back to a floating button beside the player. The menu opens
   to the left.

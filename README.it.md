@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-Un userscript che aggiunge a YouTube un unico pulsante di download ben integrato.
+Un userscript che aggiunge a YouTube un pulsante di download ben integrato.
 Un solo menu salva il fotogramma corrente, la miniatura, il video (fino a 720p) o
 la traccia audio — su video normali, dirette e Shorts.
 
@@ -74,13 +74,13 @@ Passi di rilascio per i maintainer:
 
 ## Come si usa
 
-- **Video normale e diretta.** Il pulsante rotondo di download si trova nella
-  barra delle azioni sotto il video — accanto a **Condividi**, **Salva** e al
-  pulsante di download di YouTube, nello stesso stile tonale. Il menu si apre
-  sotto. Se YouTube non ha ancora disegnato quella barra, il pulsante passa
-  temporaneamente nella barra dei controlli a destra del player (a sinistra
-  dell’ingranaggio). Se manca anche quella, il pulsante fluttua nell’angolo in
-  alto a destra del player.
+- **Video normale e diretta.** Il pulsante rotondo di download compare due
+  volte: nella barra delle azioni sotto il video — accanto a **Condividi**,
+  **Salva** e al pulsante di download di YouTube, nello stesso stile tonale — e
+  nella barra dei controlli a destra del player, a sinistra dell’ingranaggio.
+  Entrambi aprono lo stesso menu (rispettivamente sotto e sopra il pulsante). Se
+  manca la barra delle azioni, il pulsante nel player resta; se mancano entrambe,
+  il pulsante fluttua nell’angolo in alto a destra del player.
 - **Shorts.** Il pulsante compare nella barra delle azioni a destra; se il markup
   cambia, ripiega su un pulsante flottante accanto al player. Il menu si apre a
   sinistra.

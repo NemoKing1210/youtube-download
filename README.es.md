@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-Un userscript que añade a YouTube un único botón de descarga bien integrado. Un
+Un userscript que añade a YouTube un botón de descarga bien integrado. Un
 solo menú guarda el fotograma actual, la miniatura, el vídeo (hasta 720p) o su
 pista de audio, tanto en vídeos normales como en directos y Shorts.
 
@@ -75,12 +75,13 @@ automáticamente. Pasos de publicación para mantenedores:
 
 ## Cómo se usa
 
-- **Vídeo normal y directo.** El botón redondo de descarga está en la barra de
-  acciones bajo el vídeo, junto a **Compartir**, **Guardar** y el propio botón de
-  descarga de YouTube, con el mismo estilo tonal. El menú se abre debajo. Si
-  YouTube aún no ha dibujado esa barra, el botón pasa temporalmente a la barra de
-  controles derecha del reproductor (a la izquierda del engranaje). Si tampoco
-  existe, el botón flota en la esquina superior derecha del reproductor.
+- **Vídeo normal y directo.** El botón redondo de descarga aparece dos veces: en
+  la barra de acciones bajo el vídeo — junto a **Compartir**, **Guardar** y el
+  propio botón de descarga de YouTube, con el mismo estilo tonal — y en la barra
+  de controles derecha del reproductor, a la izquierda del engranaje. Ambos abren
+  el mismo menú (debajo y encima del botón, respectivamente). Si falta la barra
+  de acciones, el botón del reproductor sigue ahí; si faltan ambas, el botón
+  flota en la esquina superior derecha del reproductor.
 - **Shorts.** El botón aparece en la barra de acciones de la derecha; si cambia
   el marcado, recurre a un botón flotante junto al reproductor. El menú se abre a
   la izquierda.

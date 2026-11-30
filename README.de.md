@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-Ein Userscript, das YouTube eine einzige aufgeräumte Download-Schaltfläche
+Ein Userscript, das YouTube eine aufgeräumte Download-Schaltfläche
 hinzufügt. Ein Menü speichert das aktuelle Videobild, das Vorschaubild, das Video
 (bis 720p) oder die Tonspur — bei normalen Videos, Livestreams und Shorts
 gleichermaßen.
@@ -76,12 +76,13 @@ Veröffentlichungsschritte für Maintainer:
 
 ## Verwendung
 
-- **Normales Video und Livestream.** Die runde Download-Schaltfläche sitzt in der
-  Aktionsleiste unter dem Video — neben **Teilen**, **Speichern** und YouTubes
-  eigener Download-Schaltfläche, im gleichen tonalen Stil. Das Menü öffnet sich
-  darunter. Hat YouTube diese Leiste noch nicht gerendert, wandert die
-  Schaltfläche vorübergehend in die rechte Steuerleiste des Players (links vom
-  Zahnrad). Fehlt auch diese, schwebt die Schaltfläche oben rechts im Player.
+- **Normales Video und Livestream.** Die runde Download-Schaltfläche erscheint
+  zweimal: in der Aktionsleiste unter dem Video — neben **Teilen**,
+  **Speichern** und YouTubes eigener Download-Schaltfläche, im gleichen tonalen
+  Stil — und in der rechten Steuerleiste des Players, links vom Zahnrad. Beide
+  öffnen dasselbe Menü (unter bzw. über der Schaltfläche). Fehlt die
+  Aktionsleiste, bleibt die Schaltfläche im Player; fehlen beide Leisten,
+  schwebt sie oben rechts im Player.
 - **Shorts.** Die Schaltfläche erscheint in der Aktionsleiste rechts; ändert sich
   das Markup, weicht sie auf eine schwebende Schaltfläche neben dem Player aus.
   Das Menü öffnet sich links.

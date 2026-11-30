@@ -72,15 +72,17 @@ menu, the settings view, the download pipeline or the toast. All checks are on
 
 - [ ] On a regular video the round download button sits in the action bar under
       the video, in YouTube's tonal style, and opens the menu below it.
-- [ ] When `#top-level-buttons-computed` is absent the button falls back to
-      `.ytp-right-controls` (left of the gear) and the menu opens above it.
+- [ ] A second copy of the button sits in `.ytp-right-controls` (left of the
+      gear) and opens the same menu above it.
+- [ ] When `#top-level-buttons-computed` is absent the player-controls button
+      remains and still opens the menu above it.
 - [ ] When both bars are absent the button floats in the player's top-right
       corner, opens the menu below and stays visible in fullscreen.
 - [ ] On a Shorts video the button sits in the action rail on the right and the
       menu opens to the left; if the rail is missing, the floating button is
       placed inside the viewport and follows a resize.
 - [ ] Navigating between two videos through SPA transitions leaves exactly one
-      launcher on the page, closes the menu and clears toasts.
+      launcher per slot (two on a watch page), closes the menu and clears toasts.
 - [ ] The menu closes on an outside click, on `Esc`, and on a second click on
       the launcher; focus returns to the launcher.
 - [ ] The keyboard works end to end: `Tab`/`Shift+Tab` cycle inside the menu,

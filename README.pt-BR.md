@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-Um userscript que adiciona ao YouTube um único botão de download bem integrado.
+Um userscript que adiciona ao YouTube um botão de download bem integrado.
 Um só menu salva o quadro atual, a miniatura, o vídeo (até 720p) ou a faixa de
 áudio — em vídeos normais, transmissões ao vivo e Shorts.
 
@@ -74,13 +74,13 @@ automaticamente. Passos de lançamento para mantenedores:
 
 ## Como usar
 
-- **Vídeo normal e transmissão ao vivo.** O botão redondo de download fica na
-  barra de ações abaixo do vídeo — ao lado de **Compartilhar**, **Salvar** e do
-  próprio botão de download do YouTube, no mesmo estilo tonal. O menu abre
-  abaixo. Se o YouTube ainda não renderizou essa barra, o botão passa
-  temporariamente para a barra de controles direita do player (à esquerda da
-  engrenagem). Se ela também faltar, o botão flutua no canto superior direito do
-  player.
+- **Vídeo normal e transmissão ao vivo.** O botão redondo de download aparece
+  duas vezes: na barra de ações abaixo do vídeo — ao lado de **Compartilhar**,
+  **Salvar** e do próprio botão de download do YouTube, no mesmo estilo tonal —
+  e na barra de controles direita do player, à esquerda da engrenagem. Os dois
+  abrem o mesmo menu (abaixo e acima do botão, respectivamente). Se a barra de
+  ações faltar, o botão do player continua; se as duas faltarem, o botão flutua
+  no canto superior direito do player.
 - **Shorts.** O botão aparece na barra de ações à direita; se a marcação mudar,
   ele recorre a um botão flutuante ao lado do player. O menu abre à esquerda.
 - **Quadro.** Pause o vídeo, abra o menu e escolha **Salvar quadro**. O botão de

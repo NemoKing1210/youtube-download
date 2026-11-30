@@ -7,10 +7,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-Un userscript qui ajoute à YouTube un unique bouton de téléchargement bien
-intégré. Un seul menu enregistre l’image courante, la miniature, la vidéo
-(jusqu’à 720p) ou sa piste audio — sur les vidéos classiques, les directs et les
-Shorts.
+Un userscript qui ajoute à YouTube un bouton de téléchargement bien intégré.
+Un seul menu enregistre l’image courante, la miniature, la vidéo (jusqu’à 720p)
+ou sa piste audio — sur les vidéos classiques, les directs et les Shorts.
 
 - **Image courante** — exactement l’image mise en pause, enregistrée en PNG ou
   JPEG, avec un bouton **Copier dans le presse-papiers** en un clic à côté.
@@ -79,12 +78,13 @@ automatiquement. Étapes de publication pour les mainteneurs :
 
 ## Utilisation
 
-- **Vidéo classique et direct.** Le bouton rond de téléchargement se trouve dans
-  la barre d’actions sous la vidéo — à côté de **Partager**, **Enregistrer** et du
-  propre bouton de téléchargement de YouTube, dans le même style tonal. Le menu
-  s’ouvre en dessous. Si YouTube n’a pas encore affiché cette barre, le bouton
-  passe temporairement dans la barre de contrôles droite du lecteur (à gauche de
-  l’engrenage). Si elle manque aussi, le bouton flotte dans le coin supérieur
+- **Vidéo classique et direct.** Le bouton rond de téléchargement apparaît deux
+  fois : dans la barre d’actions sous la vidéo — à côté de **Partager**,
+  **Enregistrer** et du propre bouton de téléchargement de YouTube, dans le même
+  style tonal — et dans la barre de contrôles droite du lecteur, à gauche de
+  l’engrenage. Les deux ouvrent le même menu (respectivement en dessous et
+  au-dessus du bouton). Si la barre d’actions manque, le bouton du lecteur
+  reste ; si les deux barres manquent, le bouton flotte dans le coin supérieur
   droit du lecteur.
 - **Shorts.** Le bouton apparaît dans la barre d’actions de droite ; si le balisage
   change, il se rabat sur un bouton flottant à côté du lecteur. Le menu s’ouvre à

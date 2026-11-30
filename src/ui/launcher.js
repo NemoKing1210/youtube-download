@@ -1,11 +1,15 @@
 /**
  * The download button in YouTube's own UI.
  *
- * Watch pages get a `.ytp-button` inside the right control bar. Shorts get a
+ * Watch pages get two copies of the same launcher: one in the action bar under
+ * the video (next to Share / Save) and one in the player's right control bar.
+ * Both open the same menu, so the user can start a download from either place.
+ * If the action bar is missing only the player-controls button is shown, and
+ * when both bars are missing the button floats over the player. Shorts get a
  * button in the action rail, with a floating fallback when the rail markup
  * is not where we expect it. Re-injection is driven by the debounced "scan"
- * event, and duplicates are impossible because there is exactly one slot per
- * kind and it is looked up by class / id.
+ * event, and duplicates are impossible because each slot is looked up by its
+ * own `data-yd-slot` marker.
  *
  * In the watch action bar the button is built from YouTube's own spec-button
  * markup and classes, so it is pixel-identical to the native Share / Download
@@ -37,6 +41,11 @@ const TOOLTIP_TAG = 'tp-yt-paper-tooltip';
 const SHORTS_FLOATING_CLASS = `${SHORTS_HOST_CLASS}--floating`;
 const SHORTS_LABEL_TEXT_CLASS =
   'ytAttributedStringHost ytAttributedStringWhiteSpacePreWrap ytAttributedStringTextAlignmentCenter ytAttributedStringWordWrapping';
+
+/** One watch button per slot; the marker keeps re-injection idempotent. */
+const WATCH_SLOT_ACTION = 'action';
+const WATCH_SLOT_CONTROLS = 'controls';
+const WATCH_SLOT_OVERLAY = 'overlay';
 
 let started = false;
 let positionFrame = 0;
@@ -291,15 +300,32 @@ function ensureNativeChrome(button) {
   );
 }
 
-function createWatchButton() {
+/**
+ * Player-chrome icon: a bare SVG centered by the launcher's own flex rule.
+ * The spec-button wrapper above is tuned for the 40 px action bar and its
+ * nested size wrappers do not center reliably inside a `.ytp-button`.
+ */
+function ensurePlayerChrome(button) {
+  if (button.dataset.ydNativeIcon === 'simple') return;
+  button.dataset.ydNativeIcon = 'simple';
+  const svg = iconElement('downloadFilled');
+  svg.setAttribute('xmlns', SVG_NS);
+  svg.setAttribute('width', '24');
+  svg.setAttribute('height', '24');
+  button.replaceChildren(svg);
+}
+
+function createWatchButton(slot, placement) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = LAUNCHER_CLASS;
   button.dataset.ydKind = 'watch';
+  button.dataset.ydSlot = slot;
   button.setAttribute('aria-disabled', 'false');
   button.title = '';
-  ensureNativeChrome(button);
-  bindOpen(button, 'above');
+  if (slot === WATCH_SLOT_ACTION) ensureNativeChrome(button);
+  else ensurePlayerChrome(button);
+  bindOpen(button, placement);
   return button;
 }
 
@@ -405,74 +431,130 @@ function applyActionSpacing(host, bar) {
   host.style.marginLeft = gap > 0 || previousMargin > 0 ? '0px' : '8px';
 }
 
-function ensureWatch() {
-  const bar = watchActionBar();
-  const controls = bar ? null : watchControls();
-  // Last resort: neither the action bar nor the player controls exist, so
-  // float the button over the player itself instead of disappearing.
-  const player = bar || controls ? null : watchPlayer();
-  const target = bar || controls || player;
-  if (!target) return null;
+function findWatchButton(slot) {
+  return document.querySelector(
+    `.${LAUNCHER_CLASS}[data-yd-kind='watch'][data-yd-slot='${slot}']`,
+  );
+}
 
-  let button =
-    target.querySelector(`.${LAUNCHER_CLASS}`) ||
-    document.querySelector(`.${LAUNCHER_CLASS}[data-yd-kind='watch']`);
+function resetWatchButtonStyles(button) {
+  button.style.position = '';
+  button.style.left = '';
+  button.style.top = '';
+  button.style.right = '';
+  button.style.marginLeft = '';
+}
 
+/** The copy in the action row under the video, painted like a native button. */
+function ensureActionButton(bar) {
+  let button = findWatchButton(WATCH_SLOT_ACTION);
   if (!button) {
-    button = createWatchButton();
-    logInfo('watch launcher mounted', {
-      placement: bar ? 'actions' : controls ? 'player-controls' : 'player-overlay',
-    });
+    button = createWatchButton(WATCH_SLOT_ACTION, 'below');
+    logInfo('watch launcher mounted', { placement: 'actions' });
   } else {
     ensureNativeChrome(button);
   }
 
-  if (bar) {
-    // Sit in the action row as a native-tonal icon button: YouTube's own
-    // classes paint it, and the host gives the paper tooltip a parent.
-    button.classList.add('yd-launcher--action');
-    button.classList.remove('ytp-button', 'yd-launcher--overlay');
-    button.style.position = '';
-    button.style.left = '';
-    button.style.top = '';
-    button.style.right = '';
-    button.style.marginLeft = '';
-    button.dataset.ydPlacement = 'below';
-    applyActionClasses(button);
+  button.classList.add('yd-launcher--action');
+  button.classList.remove('ytp-button', 'yd-launcher--overlay');
+  resetWatchButtonStyles(button);
+  button.dataset.ydPlacement = 'below';
+  applyActionClasses(button);
 
-    const host = ensureActionHost(button);
-    if (host.parentElement !== bar) bar.append(host);
-    applyActionSpacing(host, bar);
+  // YouTube's own classes paint it, and the host gives the paper tooltip a
+  // parent, exactly like a native button renderer.
+  const host = ensureActionHost(button);
+  if (host.parentElement !== bar) bar.append(host);
+  applyActionSpacing(host, bar);
+
+  updateLabel(button, 'tooltip.download');
+  return button;
+}
+
+/** The copy in the player's right control bar, reachable while watching. */
+function ensureControlsButton(controls) {
+  let button = findWatchButton(WATCH_SLOT_CONTROLS);
+  if (!button) {
+    button = createWatchButton(WATCH_SLOT_CONTROLS, 'above');
+    logInfo('watch launcher mounted', { placement: 'player-controls' });
   } else {
-    removeActionClasses(button);
-    leaveActionHost(button);
+    ensurePlayerChrome(button);
+  }
 
-    if (controls) {
-      button.classList.remove('yd-launcher--action', 'yd-launcher--overlay');
-      button.classList.add('ytp-button');
-      button.style.position = '';
-      button.style.left = '';
-      button.style.top = '';
-      button.style.right = '';
-      button.dataset.ydPlacement = 'above';
-      delete button.dataset.ydSpacingFor;
-      button.style.marginLeft = '';
-      if (button.parentElement !== controls) {
-        controls.insertBefore(button, controls.firstElementChild);
-      }
-    } else {
-      button.classList.remove('yd-launcher--action', 'ytp-button');
-      button.classList.add('yd-launcher--overlay');
-      button.dataset.ydPlacement = 'below';
-      delete button.dataset.ydSpacingFor;
-      button.style.marginLeft = '';
-      if (button.parentElement !== player) player.append(button);
-      placeOverlayButton(button, player);
-    }
+  removeActionClasses(button);
+  leaveActionHost(button);
+  button.classList.remove('yd-launcher--action', 'yd-launcher--overlay');
+  button.classList.add('ytp-button');
+  resetWatchButtonStyles(button);
+  button.dataset.ydPlacement = 'above';
+  delete button.dataset.ydSpacingFor;
+  if (button.parentElement !== controls) {
+    controls.insertBefore(button, controls.firstElementChild);
   }
 
   updateLabel(button, 'tooltip.download');
   return button;
+}
+
+/** Last resort: float over the player when both YouTube bars are missing. */
+function ensureOverlayButton(player) {
+  let button = findWatchButton(WATCH_SLOT_OVERLAY);
+  if (!button) {
+    button = createWatchButton(WATCH_SLOT_OVERLAY, 'below');
+    logInfo('watch launcher mounted', { placement: 'player-overlay' });
+  } else {
+    ensurePlayerChrome(button);
+  }
+
+  removeActionClasses(button);
+  leaveActionHost(button);
+  button.classList.remove('yd-launcher--action', 'ytp-button');
+  button.classList.add('yd-launcher--overlay');
+  resetWatchButtonStyles(button);
+  button.dataset.ydPlacement = 'below';
+  delete button.dataset.ydSpacingFor;
+  if (button.parentElement !== player) player.append(button);
+  placeOverlayButton(button, player);
+
+  updateLabel(button, 'tooltip.download');
+  return button;
+}
+
+/**
+ * Which watch slots should be mounted. Both bars when present, the controls
+ * button alone when the action bar is missing, and the floating overlay only
+ * when neither bar exists. Pure so the branch matrix can be tested in Node.
+ */
+export function watchSlots({ actionBar = false, controls = false, player = false } = {}) {
+  const slots = [];
+  if (actionBar) slots.push(WATCH_SLOT_ACTION);
+  if (controls) slots.push(WATCH_SLOT_CONTROLS);
+  if (!actionBar && !controls && player) slots.push(WATCH_SLOT_OVERLAY);
+  return slots;
+}
+
+/**
+ * Every watch launcher that should be on screen: the action-bar copy and the
+ * player-controls copy are independent, so one missing bar does not take the
+ * other down. The floating overlay replaces them only when both are gone.
+ */
+function ensureWatch() {
+  const bar = watchActionBar();
+  const controls = watchControls();
+  const player = bar || controls ? null : watchPlayer();
+  const buttons = [];
+
+  for (const slot of watchSlots({
+    actionBar: Boolean(bar),
+    controls: Boolean(controls),
+    player: Boolean(player),
+  })) {
+    if (slot === WATCH_SLOT_ACTION) buttons.push(ensureActionButton(bar));
+    else if (slot === WATCH_SLOT_CONTROLS) buttons.push(ensureControlsButton(controls));
+    else buttons.push(ensureOverlayButton(player));
+  }
+
+  return buttons;
 }
 
 function placeShortsButton(host, container) {
@@ -538,16 +620,16 @@ function sync() {
 
   const { kind } = getPageDescriptor(window.location.href);
 
-  const watchButton =
-    kind === 'watch' || kind === 'live' ? ensureWatch() : null;
+  const watchButtons =
+    kind === 'watch' || kind === 'live' ? ensureWatch() : [];
   const shortsButton = kind === 'shorts' ? ensureShorts() : null;
 
   for (const node of document.querySelectorAll(`.${LAUNCHER_CLASS}`)) {
-    if (node !== watchButton) node.remove();
+    if (!watchButtons.includes(node)) node.remove();
   }
 
   for (const node of document.querySelectorAll(`.${LAUNCHER_HOST_CLASS}`)) {
-    if (!watchButton || !node.contains(watchButton)) node.remove();
+    if (!watchButtons.some((button) => node.contains(button))) node.remove();
   }
 
   const shortsNode = document.getElementById(SHORTS_LAUNCHER_ID);
@@ -557,7 +639,7 @@ function sync() {
     if (!shortsButton || !node.contains(shortsButton)) node.remove();
   }
 
-  if (watchButton) updateLabel(watchButton, 'tooltip.download');
+  for (const button of watchButtons) updateLabel(button, 'tooltip.download');
   if (shortsButton) updateShortsLabel(shortsButton);
 }
 
@@ -570,9 +652,11 @@ function scheduleSync() {
 }
 
 function updateLabels() {
-  const watchButton = document.querySelector(`.${LAUNCHER_CLASS}[data-yd-kind='watch']`);
+  const watchButtons = document.querySelectorAll(
+    `.${LAUNCHER_CLASS}[data-yd-kind='watch']`,
+  );
   const shortsButton = document.getElementById(SHORTS_LAUNCHER_ID);
-  if (watchButton) updateLabel(watchButton, 'tooltip.download');
+  for (const button of watchButtons) updateLabel(button, 'tooltip.download');
   if (shortsButton) updateShortsLabel(shortsButton);
 }
 

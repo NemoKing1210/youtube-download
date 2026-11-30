@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-YouTube’a tek ve düzenli bir indirme düğmesi ekleyen bir userscript. Tek bir menü
+YouTube’a düzenli bir indirme düğmesi ekleyen bir userscript. Tek bir menü
 geçerli video karesini, küçük resmi, videoyu (720p’ye kadar) veya ses parçasını
 kaydeder — normal videolarda, canlı yayınlarda ve Shorts’ta.
 
@@ -74,12 +74,12 @@ günceller. Bakımcılar için sürüm adımları:
 
 ## Nasıl kullanılır
 
-- **Normal video ve canlı yayın.** Yuvarlak indirme düğmesi videonun altındaki
-  işlem çubuğunda durur — **Paylaş**, **Kaydet** ve YouTube’un kendi indirme
-  düğmesinin yanında, aynı tonlu stilde. Menü altında açılır. YouTube o çubuğu
-  henüz oluşturmadıysa düğme geçici olarak oynatıcının sağ denetim çubuğuna
-  (dişlinin soluna) taşınır. O da yoksa düğme oynatıcının sağ üst köşesinde
-  yüzer.
+- **Normal video ve canlı yayın.** Yuvarlak indirme düğmesi iki yerde görünür:
+  videonun altındaki işlem çubuğunda — **Paylaş**, **Kaydet** ve YouTube’un kendi
+  indirme düğmesinin yanında, aynı tonlu stilde — ve oynatıcının sağ denetim
+  çubuğunda, dişlinin solunda. İkisi de aynı menüyü açar (sırasıyla düğmenin
+  altında ve üstünde). İşlem çubuğu yoksa oynatıcıdaki düğme kalır; iki çubuk da
+  yoksa düğme oynatıcının sağ üst köşesinde yüzer.
 - **Shorts.** Düğme sağdaki işlem çubuğunda görünür; işaretleme değişirse
   oynatıcının yanında yüzen bir düğmeye döner. Menü solda açılır.
 - **Kare.** Videoyu duraklatın, menüyü açın ve **Kareyi kaydet** seçin. Yanındaki

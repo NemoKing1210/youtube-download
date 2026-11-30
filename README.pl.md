@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
 [![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-Userscript, który dodaje do YouTube jeden schludny przycisk pobierania. Jedno
+Userscript, który dodaje do YouTube schludny przycisk pobierania. Jedno
 menu zapisuje bieżącą klatkę wideo, miniaturę, wideo (do 720p) lub jego ścieżkę
 dźwiękową — zarówno w zwykłych filmach, jak i transmisjach na żywo oraz Shorts.
 
@@ -74,12 +74,13 @@ wydania dla opiekunów:
 
 ## Jak używać
 
-- **Zwykłe wideo i transmisja na żywo.** Okrągły przycisk pobierania znajduje się
-  na pasku działań pod filmem — obok **Udostępnij**, **Zapisz** i własnego
-  przycisku pobierania YouTube, w tym samym tonowym stylu. Menu otwiera się pod
-  nim. Jeśli YouTube nie wyrenderował jeszcze tego paska, przycisk tymczasowo
-  przenosi się do prawego paska sterowania odtwarzacza (na lewo od zębatki).
-  Jeśli i jego zabraknie, przycisk unosi się w prawym górnym rogu odtwarzacza.
+- **Zwykłe wideo i transmisja na żywo.** Okrągły przycisk pobierania pojawia się
+  dwa razy: na pasku działań pod filmem — obok **Udostępnij**, **Zapisz** i
+  własnego przycisku pobierania YouTube, w tym samym tonowym stylu — oraz w
+  prawym pasku sterowania odtwarzacza, na lewo od zębatki. Oba otwierają to samo
+  menu (odpowiednio pod i nad przyciskiem). Jeśli brakuje paska działań, przycisk
+  w odtwarzaczu zostaje; jeśli brakuje obu pasków, przycisk unosi się w prawym
+  górnym rogu odtwarzacza.
 - **Shorts.** Przycisk pojawia się na pasku działań po prawej; jeśli znaczniki
   się zmienią, przechodzi w pływający przycisk obok odtwarzacza. Menu otwiera się
   po lewej.

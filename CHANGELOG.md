@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-01
+
+### Fixed
+
+- The download icon in the player-controls button is centered again. That
+  placement now renders a bare SVG instead of the action-bar spec-button
+  wrapper, whose nested size wrappers pushed the icon right and down inside a
+  `.ytp-button`. The action-bar and Shorts buttons keep the native markup.
+
+## [1.11.0] - 2026-12-01
+
+### Added
+
+- The player's right control bar now carries a second download button, next to
+  the one in the action bar under the video. Both open the same menu, so a
+  download can start from either place. When the action bar is missing, the
+  player button stays; the floating overlay is used only when both bars are
+  absent. Launcher slots are marked with `data-yd-slot`, so re-injection never
+  duplicates a button.
+
 ## [1.10.5] - 2026-11-30
 
 ### Changed
