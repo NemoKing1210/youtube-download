@@ -1,0 +1,47 @@
+# Labeler rules. Applied by .github/workflows/labeler.yml on pull requests.
+# Paths are matched against the changed files. A pull request can get several.
+
+'area: core':
+  - changed-files:
+      - any-glob-to-any-file: 'src/core/**'
+
+'area: ui':
+  - changed-files:
+      - any-glob-to-any-file: 'src/ui/**'
+
+'area: features':
+  - changed-files:
+      - any-glob-to-any-file: 'src/features/**'
+
+'area: styles':
+  - changed-files:
+      - any-glob-to-any-file: 'src/styles/**'
+
+'area: i18n':
+  - changed-files:
+      - any-glob-to-any-file: 'src/i18n/**'
+
+'area: build':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'vite.config.js'
+          - 'scripts/**'
+          - 'package.json'
+          - 'package-lock.json'
+          - '.github/**'
+
+'docs':
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
+          - 'docs/**'
+
+'tests':
+  - changed-files:
+      - any-glob-to-any-file: 'test/**'
+
+'artifact':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'youtube-download.user.js'
+          - 'youtube-download.meta.js'

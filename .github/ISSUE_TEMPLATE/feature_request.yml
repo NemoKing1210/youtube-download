@@ -1,0 +1,45 @@
+---
+name: Feature request
+description: Suggest an improvement or a new capability
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The project has a deliberately narrow scope: the 720p ceiling, H.264 +
+        AAC merging and the "no signature bypass" rule are design decisions,
+        not gaps. Requests that break them will be closed with an explanation.
+
+        Code contributions follow [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation, not only the solution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What should the script do? Where in the UI should it live?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other tools, manual workarounds, or why the current behaviour is not enough.
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This does not require bypassing `signatureCipher` or DRM.
+          required: true
+        - label: This is about the desktop `www.youtube.com` player.
+          required: true

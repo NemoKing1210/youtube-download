@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/NemoKing1210/youtube-download/security/advisories/new
+    about: Report a vulnerability privately. Do not open a public issue for it.
+  - name: Setup and troubleshooting
+    url: https://github.com/NemoKing1210/youtube-download#readme
+    about: Install steps, limitations and error codes are in the README.

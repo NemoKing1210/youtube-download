@@ -1,0 +1,84 @@
+---
+name: Bug report
+description: Something in the script does not work as the README describes
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing: update to the newest build from `main` and check whether
+        the problem still happens. The error toast shows a `YD-####` code —
+        that code is the single most useful thing you can include.
+
+        For a security problem, do **not** use this form — see [SECURITY.md](../SECURITY.md).
+
+  - type: input
+    id: version
+    attributes:
+      label: Script version
+      description: Shown in the menu footer.
+      placeholder: 1.4.2
+    validations:
+      required: true
+
+  - type: input
+    id: manager
+    attributes:
+      label: Userscript manager and browser
+      placeholder: Violentmonkey 2.19 / Chrome 131 on Windows 11
+    validations:
+      required: true
+
+  - type: dropdown
+    id: page
+    attributes:
+      label: Where does it happen?
+      options:
+        - Regular video (watch)
+        - Live stream
+        - Shorts
+        - Settings
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: video
+    attributes:
+      label: Example video URL
+      description: Optional. A public link that reproduces the problem helps a lot; a private one can be described instead.
+      placeholder: https://www.youtube.com/watch?v=…
+
+  - type: input
+    id: code
+    attributes:
+      label: Error code
+      description: The `YD-####` code from the toast, if one appeared.
+      placeholder: YD-3004
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a video
+        2. Click the download button
+        3. Choose 720p
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostics log
+      description: |
+        **Settings → Copy logs**, then paste here. The report is sanitized: it
+        contains no signed URL parameters.
+      render: text
