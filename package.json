@@ -23,8 +23,9 @@
     "test": "node --test",
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:version": "node scripts/check-version.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
     "verify:artifacts": "node scripts/verify-artifacts.mjs",
-    "ci": "npm run test && npm run check:i18n && npm run check:version && npm run build && npm run verify:artifacts"
+    "ci": "npm run test && npm run check:i18n && npm run check:version && npm run check:licenses && npm run build && npm run verify:artifacts"
   },
   "dependencies": {
     "mp4box": "^2.6.0"
