@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Userscript, który dodaje do YouTube jeden schludny przycisk pobierania. Jedno
 menu zapisuje bieżącą klatkę wideo, miniaturę, wideo (do 720p) lub jego ścieżkę
@@ -18,10 +18,10 @@ dźwiękową — zarówno w zwykłych filmach, jak i transmisjach na żywo oraz 
   schowka** co klatka.
 - **Wideo** — strumienie progresywne (zwykle 360p) są zapisywane bezpośrednio;
   gdy wybrana jakość istnieje tylko jako osobne ścieżki DASH, skrypt pobiera
-  wideo i dźwięk i łączy je w MP4 w przeglądarce, pytając, której ścieżki
-  dźwiękowej użyć, gdy jest ich kilka.
+  wideo i dźwięk i łączy je w MP4 w przeglądarce. Jeśli wideo ma kilka języków
+  dźwięku, każda z tych dróg najpierw pyta, którą ścieżkę zapisać.
 - **Tylko dźwięk** — ścieżka dźwiękowa jako M4A albo WebM, gdy YouTube podaje
-  dźwięk tylko w WebM.
+  dźwięk tylko w WebM; przy kilku językach również pyta o wybór.
 - **Ustawienia** — język interfejsu (automatycznie i 10 języków), format klatki,
   reset i **Kopiuj dziennik** do diagnostyki.
 - Jasny i ciemny motyw dopasowany do YouTube, animacje otwierania i zamykania,
@@ -31,7 +31,7 @@ Wszystko działa lokalnie w przeglądarce: bez serwerów, analityki i wysyłania
 danych gdziekolwiek poza zapytania do YouTube i `googlevideo.com`, których
 potrzebuje samo pobieranie.
 
-> **Stan:** `1.6.0`, pierwsza publiczna linia wersji. Obsługiwany jest odtwarzacz
+> **Stan:** `1.8.1`, pierwsza publiczna linia wersji. Obsługiwany jest odtwarzacz
 > desktopowy; planowane są dalsze ulepszenia. `@updateURL` / `@downloadURL`
 > skryptu wskazują na `main`, więc surowy adres instalacji poniżej zawsze
 > prowadzi do najnowszej kompilacji.
@@ -79,6 +79,7 @@ wydania dla opiekunów:
   przycisku pobierania YouTube, w tym samym tonowym stylu. Menu otwiera się pod
   nim. Jeśli YouTube nie wyrenderował jeszcze tego paska, przycisk tymczasowo
   przenosi się do prawego paska sterowania odtwarzacza (na lewo od zębatki).
+  Jeśli i jego zabraknie, przycisk unosi się w prawym górnym rogu odtwarzacza.
 - **Shorts.** Przycisk pojawia się na pasku działań po prawej; jeśli znaczniki
   się zmienią, przechodzi w pływający przycisk obok odtwarzacza. Menu otwiera się
   po lewej.
@@ -88,7 +89,9 @@ wydania dla opiekunów:
   i rozmiar. Wiersz pojedynczego pliku pobiera bezpośrednio; wiersz z podpowiedzią
   *Wideo i dźwięk zostaną połączone w przeglądarce* to połączona para tej samej
   wysokości. Wiersz łączenia jest oferowany tylko wtedy, gdy ta wysokość nie ma
-  odtwarzalnej wersji w jednym pliku.
+  odtwarzalnej wersji w jednym pliku. Jeśli wideo ma kilka języków dźwięku,
+  podpowiedź wiersza je wymienia, a kliknięcie pyta, który zapisać; plik
+  progresywny jest wtedy ponownie łączony z wybraną ścieżką.
 - **Anulowanie.** Podczas pobierania wiersz pokazuje postęp i przycisk
   anulowania. Zamknięcie menu nie przerywa pobierania.
 
@@ -115,12 +118,14 @@ wtedy, gdy ma coś do zaoferowania:
   `sddefault`, `hqdefault`, `mqdefault` i `default` w tej kolejności i zachowuje
   pierwszą, która się wczyta. Przycisk **Kopiuj** obok umieszcza obraz w schowku
   jako PNG, konwertując JPEG przesyłany przez YouTube.
-- **Wideo** — każdy format progresywny do 720p oraz opcje łączenia dla wysokości
-  istniejących tylko jako ścieżki DASH. Każdy wiersz podaje własną
-  rozdzielczość, kontener i rozmiar. Jeśli wideo ma kilka ścieżek dźwiękowych,
-  łączenie wyświetla je przed pobraniem: najpierw język interfejsu, potem
-  ścieżka domyślna.
-- **Dźwięk** — najlepsza ścieżka `audio/mp4` (AAC) jako M4A.
+- **Wideo** — każdy format progresywny do 720p, jeden wiersz na jakość i
+  kontener, oraz opcje łączenia dla wysokości istniejących tylko jako ścieżki
+  DASH. Każdy wiersz podaje własną rozdzielczość, kontener i rozmiar. Jeśli
+  wideo ma kilka języków dźwięku, podpowiedź wiersza je wymienia, a kliknięcie
+  wyświetla je przed pobraniem: najpierw język interfejsu, potem ścieżka
+  domyślna — zarówno przy łączeniu, jak i przy pliku progresywnym.
+- **Dźwięk** — najlepsza ścieżka `audio/mp4` (AAC) jako M4A, z tym samym
+  wyborem języka, gdy wideo ma ich kilka.
 
 Opcje, które nie mogą zadziałać, nadal są widoczne — wyłączone, z jednolinijkowym
 powodem — nigdy po cichu ukryte.

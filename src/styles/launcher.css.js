@@ -66,6 +66,29 @@ export const launcherStyles = `
   html[dark] .yd-launcher--action[data-yd-open='1'] { color: #3ea6ff; }
   .yd-launcher--action svg { width: 24px; height: 24px; }
 
+  /* Last-resort overlay: both the action bar and the player controls are
+     missing, so the button floats over the player itself. Kept inside the
+     player element so it also survives fullscreen. */
+  .yd-launcher--overlay {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2147482001;
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    margin: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.62);
+    color: #ffffff;
+    opacity: 1;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    transition: background-color 0.12s ease, transform 0.12s ease;
+  }
+  .yd-launcher--overlay:hover { background: rgba(0, 0, 0, 0.82); }
+  .yd-launcher--overlay:active { transform: scale(0.94); }
+  .yd-launcher--overlay svg { width: 22px; height: 22px; }
+
   #yd-shorts-launcher {
     position: fixed;
     z-index: 2147482000;
@@ -105,6 +128,7 @@ export const launcherStyles = `
 
   @media (prefers-reduced-motion: reduce) {
     #yd-shorts-launcher { transition: none; }
+    .yd-launcher--overlay { transition: none; }
   }
 `;
 

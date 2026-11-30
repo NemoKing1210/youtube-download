@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Ein Userscript, das YouTube eine einzige aufgeräumte Download-Schaltfläche
 hinzufügt. Ein Menü speichert das aktuelle Videobild, das Vorschaubild, das Video
@@ -19,10 +19,11 @@ gleichermaßen.
   Ein-Klick-Schaltfläche **In die Zwischenablage kopieren** wie beim Bild.
 - **Video** — progressive Streams (meist 360p) werden direkt gespeichert; gibt es
   die gewünschte Qualität nur als getrennte DASH-Spuren, lädt das Skript Video
-  und Audio herunter und führt sie im Browser zu einer MP4 zusammen. Bei
-  mehreren Tonspuren fragt es, welche verwendet werden soll.
+  und Audio herunter und führt sie im Browser zu einer MP4 zusammen. Bietet das
+  Video mehrere Audiosprachen, fragt jeder dieser Wege zuerst, welche Spur
+  gespeichert werden soll.
 - **Nur Audio** — die Tonspur als M4A oder WebM, wenn YouTube das Audio nur als
-  WebM liefert.
+  WebM liefert; bei mehreren Sprachen wird auch hier gefragt.
 - **Einstellungen** — Oberflächensprache (automatisch plus 10 Sprachen),
   Bildformat, Zurücksetzen und **Protokolle kopieren** für die Diagnose.
 - Helle und dunkle Themes passend zu YouTube, Öffnungs- und Schließanimationen,
@@ -32,7 +33,7 @@ Alles läuft lokal im Browser: keine Server, keine Analyse, keine Datenübertrag
 außer den Anfragen an YouTube und `googlevideo.com`, die der Download selbst
 braucht.
 
-> **Status:** `1.6.0`, die erste öffentliche Versionslinie. Der Desktop-Player
+> **Status:** `1.8.1`, die erste öffentliche Versionslinie. Der Desktop-Player
 > wird unterstützt; weitere Verbesserungen sind geplant. `@updateURL` /
 > `@downloadURL` des Skripts zeigen auf `main`, daher führt die
 > Raw-Installations-URL unten immer zur neuesten Version.
@@ -80,7 +81,7 @@ Veröffentlichungsschritte für Maintainer:
   eigener Download-Schaltfläche, im gleichen tonalen Stil. Das Menü öffnet sich
   darunter. Hat YouTube diese Leiste noch nicht gerendert, wandert die
   Schaltfläche vorübergehend in die rechte Steuerleiste des Players (links vom
-  Zahnrad).
+  Zahnrad). Fehlt auch diese, schwebt die Schaltfläche oben rechts im Player.
 - **Shorts.** Die Schaltfläche erscheint in der Aktionsleiste rechts; ändert sich
   das Markup, weicht sie auf eine schwebende Schaltfläche neben dem Player aus.
   Das Menü öffnet sich links.
@@ -90,7 +91,10 @@ Veröffentlichungsschritte für Maintainer:
   Container und Größe. Eine Einzeldatei-Zeile lädt direkt herunter; eine Zeile
   mit dem Hinweis *Video und Audio werden im Browser zusammengeführt* ist das
   zusammengeführte Paar derselben Höhe. Die Zusammenführungszeile wird nur
-  angeboten, wenn es für diese Höhe keine abspielbare Einzeldatei gibt.
+  angeboten, wenn es für diese Höhe keine abspielbare Einzeldatei gibt. Hat das
+  Video mehrere Audiosprachen, nennt der Hinweis der Zeile sie, und ein Klick
+  fragt, welche gespeichert werden soll; eine progressive Datei wird dabei mit
+  der gewählten Spur neu zusammengeführt.
 - **Abbrechen.** Während eines Downloads zeigt die Zeile Fortschritt und eine
   Abbrechen-Schaltfläche. Das Schließen des Menüs unterbricht den Download nicht.
 
@@ -120,12 +124,15 @@ erscheint nur, wenn sie etwas anzubieten hat:
   Reihenfolge und behält das erste, das lädt. Die **Kopieren**-Schaltfläche daneben
   legt das Bild als PNG in die Zwischenablage und wandelt dabei das von YouTube
   gelieferte JPEG um.
-- **Video** — jedes progressive Format bis 720p, plus
-  Zusammenführungsoptionen für Höhen, die es nur als DASH-Spuren gibt. Jede
-  Zeile nennt ihre eigene Auflösung, ihren Container und ihre Größe. Hat das
-  Video mehrere Tonspuren, listet die Zusammenführung sie vor dem Download auf:
-  zuerst die Sprache der Oberfläche, dann die Standardtonspur.
-- **Audio** — die beste `audio/mp4`-Spur (AAC) als M4A.
+- **Video** — jedes progressive Format bis 720p, eine Zeile pro Qualität und
+  Container, plus Zusammenführungsoptionen für Höhen, die es nur als DASH-Spuren
+  gibt. Jede Zeile nennt ihre eigene Auflösung, ihren Container und ihre Größe.
+  Hat das Video mehrere Audiosprachen, nennt der Hinweis der Zeile sie; ein Klick
+  listet die Spuren vor dem Download auf: zuerst die Sprache der Oberfläche, dann
+  die Standardtonspur — bei einer zusammengeführten Paarung wie bei einer
+  progressiven Datei.
+- **Audio** — die beste `audio/mp4`-Spur (AAC) als M4A, mit derselben Auswahl,
+  wenn das Video mehrere Sprachen hat.
 
 Optionen, die nicht funktionieren können, werden trotzdem angezeigt — deaktiviert,
 mit einer einzeiligen Begründung — nie stillschweigend ausgeblendet.

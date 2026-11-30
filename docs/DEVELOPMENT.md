@@ -72,6 +72,8 @@ menu, the settings view, the download pipeline or the toast. All checks are on
       the video, in YouTube's tonal style, and opens the menu below it.
 - [ ] When `#top-level-buttons-computed` is absent the button falls back to
       `.ytp-right-controls` (left of the gear) and the menu opens above it.
+- [ ] When both bars are absent the button floats in the player's top-right
+      corner, opens the menu below and stays visible in fullscreen.
 - [ ] On a Shorts video the button sits in the action rail on the right and the
       menu opens to the left; if the rail is missing, the floating button is
       placed inside the viewport and follows a resize.
@@ -114,6 +116,11 @@ menu, the settings view, the download pipeline or the toast. All checks are on
       clicked: the interface language first, the default track next, and the
       saved file contains the language that was chosen. Back/Escape return to
       the menu with focus on the merge row.
+- [ ] A dubbed 360p video shows one row (not duplicates) whose hint names the
+      languages; clicking it lists the tracks with the interface language
+      first, and the saved MP4 speaks the language that was chosen.
+- [ ] The audio-only row offers the same language list and saves the chosen
+      track.
 - [ ] The audio-only row saves an `.m4a` that plays.
 - [ ] Cancelling mid-download stops the work, the row returns to its idle state
       and the **Download cancelled** toast appears; the menu can be closed and

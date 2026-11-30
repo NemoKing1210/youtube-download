@@ -6,8 +6,10 @@ import {
   getPageDescriptor,
   resolveStreamUrl,
   selectProgressiveFormats,
+  selectProgressiveGroups,
   selectAdaptivePair,
   selectAdaptiveAudioTracks,
+  selectAudioTrackChoices,
   pickAudioFormat,
   pickThumbnail,
   thumbnailCandidates,
@@ -135,6 +137,91 @@ test('selectProgressiveFormats keeps muxed formats up to 720p, highest first', (
     [22, 18, 43],
   );
   assert.ok(formats.every((format) => format.height <= 720));
+});
+
+function progressiveDub(displayName, id, url, extra = {}) {
+  return {
+    itag: 18,
+    mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+    height: 360,
+    qualityLabel: '360p',
+    url,
+    contentLength: '900',
+    audioTrack: { displayName, id, audioIsDefault: id === 'en-US.4' },
+    ...extra,
+  };
+}
+
+test('selectProgressiveGroups folds dubbed files of one height into one row', () => {
+  const groups = selectProgressiveGroups(
+    {
+      formats: [
+        progressiveDub('English (US)', 'en-US.4', 'https://example.test/18-en'),
+        progressiveDub('German', 'de.2', 'https://example.test/18-de'),
+      ],
+    },
+    720,
+    'de',
+  );
+
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].height, 360);
+  assert.equal(groups[0].container, 'mp4');
+  assert.deepEqual(
+    groups[0].tracks.map((track) => track.id),
+    ['de.2', 'en-US.4'],
+  );
+  assert.equal(groups[0].format.url, 'https://example.test/18-de');
+});
+
+test('selectProgressiveGroups keeps mp4 and webm rows apart', () => {
+  const groups = selectProgressiveGroups(
+    {
+      formats: [
+        progressiveDub('English (US)', 'en-US.4', 'https://example.test/18-en'),
+        {
+          itag: 43,
+          mimeType: 'video/webm; codecs="vp8, vorbis"',
+          height: 360,
+          qualityLabel: '360p',
+          url: 'https://example.test/43',
+        },
+      ],
+    },
+    720,
+  );
+
+  assert.deepEqual(
+    groups.map((group) => group.container),
+    ['mp4', 'webm'],
+  );
+  assert.equal(groups[1].tracks.length, 1);
+  assert.equal(groups[1].tracks[0].label, '');
+});
+
+test('selectProgressiveGroups keeps the best playable file per track', () => {
+  const groups = selectProgressiveGroups(
+    {
+      formats: [
+        progressiveDub('German', 'de.2', undefined, {
+          itag: 18,
+          signatureCipher: 's=abc&sp=sig&url=https%3A%2F%2Fexample.test%2F18-de',
+        }),
+        progressiveDub('German', 'de.2', 'https://example.test/18-de-hd', {
+          bitrate: 1000000,
+          contentLength: '1200',
+        }),
+        progressiveDub('German', 'de.2', 'https://example.test/18-de-sd', {
+          bitrate: 500000,
+        }),
+      ],
+    },
+    720,
+  );
+
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].tracks.length, 1);
+  assert.equal(groups[0].format.url, 'https://example.test/18-de-hd');
 });
 
 test('selectAdaptivePair prefers avc1 video and m4a audio below the cap', () => {
@@ -281,6 +368,39 @@ test('selectAdaptiveAudioTracks keeps formats without metadata as one track', ()
 
   assert.equal(tracks.length, 1);
   assert.equal(tracks[0].format.itag, 140);
+});
+
+test('selectAudioTrackChoices keeps metadata tracks even without a direct url', () => {
+  const tracks = selectAudioTrackChoices(
+    {
+      adaptiveFormats: [
+        { ...audioEnglish, url: undefined, signatureCipher: 's=a&sp=b' },
+        { ...audioGerman, url: undefined, signatureCipher: 's=a&sp=b' },
+      ],
+    },
+    'de',
+  );
+
+  assert.deepEqual(
+    tracks.map((track) => track.id),
+    ['de.2', 'en-US.4'],
+  );
+  assert.equal(tracks[0].label, 'German');
+});
+
+test('selectAudioTrackChoices ignores formats without track metadata', () => {
+  const tracks = selectAudioTrackChoices({
+    adaptiveFormats: [
+      {
+        itag: 140,
+        mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+        bitrate: 128000,
+        url: 'https://example.test/140',
+      },
+    ],
+  });
+
+  assert.equal(tracks.length, 0);
 });
 
 test('selectAdaptivePair exposes every audio track and prefers the user language', () => {

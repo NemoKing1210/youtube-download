@@ -66,12 +66,23 @@ function audioTrackOf(format) {
   };
 }
 
-function audioTrackScore(track, preferredLanguage) {
+function audioTrackScore(track, preferredLanguage, preferredTrackId = '') {
+  if (preferredTrackId && track.id === preferredTrackId) return 0;
+
   const preferred =
     preferredLanguage && sameLanguage(track.language, preferredLanguage);
 
-  if (preferred) return track.isDefault ? 0 : 1;
-  return track.isDefault ? 2 : 3;
+  if (preferred) return track.isDefault ? 1 : 2;
+  return track.isDefault ? 3 : 4;
+}
+
+function compareAudioTracks(a, b, preferredLanguage, preferredTrackId = '') {
+  const score =
+    audioTrackScore(a, preferredLanguage, preferredTrackId) -
+    audioTrackScore(b, preferredLanguage, preferredTrackId);
+  if (score !== 0) return score;
+  if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+  return a.label.localeCompare(b.label);
 }
 
 /**
@@ -80,7 +91,11 @@ function audioTrackScore(track, preferredLanguage) {
  * formats without `audioTrack` metadata collapse into a single entry, so a
  * single-language video never gains a redundant choice.
  */
-export function selectAdaptiveAudioTracks(streamingData, preferredLanguage = '') {
+export function selectAdaptiveAudioTracks(
+  streamingData,
+  preferredLanguage = '',
+  preferredTrackId = '',
+) {
   const formats = Array.isArray(streamingData?.adaptiveFormats)
     ? streamingData.adaptiveFormats
     : [];
@@ -98,13 +113,105 @@ export function selectAdaptiveAudioTracks(streamingData, preferredLanguage = '')
     }
   }
 
-  return [...tracks.values()].sort((a, b) => {
-    const score =
-      audioTrackScore(a, preferredLanguage) - audioTrackScore(b, preferredLanguage);
-    if (score !== 0) return score;
-    if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
-    return a.label.localeCompare(b.label);
-  });
+  return [...tracks.values()].sort((a, b) =>
+    compareAudioTracks(a, b, preferredLanguage, preferredTrackId),
+  );
+}
+
+/**
+ * Audio tracks that expose metadata, playable or not. Menu choices use this:
+ * a signed URL can be fetched from a fallback client when the download starts,
+ * but a language can only be offered when YouTube named the track. Formats
+ * without `audioTrack` metadata are ignored rather than guessed at.
+ */
+export function selectAudioTrackChoices(
+  streamingData,
+  preferredLanguage = '',
+  preferredTrackId = '',
+) {
+  const formats = Array.isArray(streamingData?.adaptiveFormats)
+    ? streamingData.adaptiveFormats
+    : [];
+
+  const tracks = new Map();
+
+  for (const format of formats) {
+    if (!isAudio(format) || !isMp4(format)) continue;
+
+    const info = audioTrackOf(format);
+    if (!info.id) continue;
+
+    const current = tracks.get(info.id);
+    if (!current || bitrateOf(format) > bitrateOf(current.format)) {
+      tracks.set(info.id, { ...info, format });
+    }
+  }
+
+  return [...tracks.values()].sort((a, b) =>
+    compareAudioTracks(a, b, preferredLanguage, preferredTrackId),
+  );
+}
+
+function progressiveContainer(format) {
+  if (isMp4(format)) return 'mp4';
+  if (/webm/i.test(format?.mimeType ?? '')) return 'webm';
+  return 'file';
+}
+
+function betterProgressiveFormat(candidate, current) {
+  if (!current) return true;
+  const playable = (isPlayable(candidate) ? 1 : 0) - (isPlayable(current) ? 1 : 0);
+  if (playable !== 0) return playable > 0;
+  return bitrateOf(candidate) > bitrateOf(current);
+}
+
+const CONTAINER_ORDER = { mp4: 0, webm: 1, file: 2 };
+
+/**
+ * One row per progressive height and container, carrying every audio track
+ * that row can be downloaded with. A dubbed video publishes one muxed file
+ * per language (often with the same itag), so these would otherwise show as
+ * indistinguishable rows; the menu turns a multi-track row into a choice.
+ */
+export function selectProgressiveGroups(
+  streamingData,
+  maxHeight = 720,
+  preferredLanguage = '',
+  preferredTrackId = '',
+) {
+  const groups = new Map();
+
+  for (const format of selectProgressiveFormats(streamingData, maxHeight)) {
+    const height = heightOf(format);
+    const container = progressiveContainer(format);
+    const key = `${height}:${container}`;
+
+    let group = groups.get(key);
+    if (!group) {
+      group = { height, container, tracks: new Map() };
+      groups.set(key, group);
+    }
+
+    const info = audioTrackOf(format);
+    const current = group.tracks.get(info.id);
+    if (betterProgressiveFormat(format, current?.format)) {
+      group.tracks.set(info.id, { ...info, format });
+    }
+  }
+
+  return [...groups.values()]
+    .map((group) => {
+      const tracks = [...group.tracks.values()].sort((a, b) =>
+        compareAudioTracks(a, b, preferredLanguage, preferredTrackId),
+      );
+      return { ...group, tracks, format: tracks[0].format };
+    })
+    .sort(
+      (a, b) =>
+        b.height - a.height ||
+        (CONTAINER_ORDER[a.container] ?? 9) - (CONTAINER_ORDER[b.container] ?? 9) ||
+        bitrateOf(b.format) - bitrateOf(a.format),
+    );
 }
 
 
@@ -143,7 +250,12 @@ export function pickAudioFormat(streamingData) {
  * Remuxing only supports H.264/AAC in MP4 (mp4box sample entries avc1/mp4a),
  * so a pair is returned only when a matching video track exists.
  */
-export function selectAdaptivePair(streamingData, maxHeight = 720, preferredLanguage = '') {
+export function selectAdaptivePair(
+  streamingData,
+  maxHeight = 720,
+  preferredLanguage = '',
+  preferredTrackId = '',
+) {
   const formats = Array.isArray(streamingData?.adaptiveFormats)
     ? streamingData.adaptiveFormats
     : [];
@@ -160,7 +272,11 @@ export function selectAdaptivePair(streamingData, maxHeight = 720, preferredLang
     )
     .sort((a, b) => heightOf(b) - heightOf(a) || bitrateOf(b) - bitrateOf(a))[0];
 
-  const audios = selectAdaptiveAudioTracks(streamingData, preferredLanguage);
+  const audios = selectAdaptiveAudioTracks(
+    streamingData,
+    preferredLanguage,
+    preferredTrackId,
+  );
 
   return video && audios.length > 0
     ? { video, audio: audios[0].format, audios }

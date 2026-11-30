@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 A userscript that adds one tidy download button to YouTube. A single menu saves
 the current video frame, the thumbnail, the video (up to 720p) or its audio
@@ -18,10 +18,10 @@ track — on regular videos, live streams and Shorts alike.
   clipboard** action as the frame.
 - **Video** — progressive streams (usually 360p) are saved directly; when the
   wanted quality is only shipped as separate DASH tracks, the script downloads
-  video and audio and merges them into an MP4 in the browser, asking which audio
-  track to use when the video has several.
+  video and audio and merges them into an MP4 in the browser. Whenever the video
+  offers several audio languages, either path first asks which track to save.
 - **Audio only** — the audio track as M4A, or WebM when YouTube serves the
-  audio only as WebM.
+  audio only as WebM, asking which language when the video has several.
 - **Settings** — interface language (auto plus 10 languages), frame format,
   reset, and **Copy logs** for diagnostics.
 - Light and dark themes matching YouTube, opening and closing animations,
@@ -31,7 +31,7 @@ Everything runs locally in the browser: no servers, no analytics, no data sent
 anywhere except the requests to YouTube and `googlevideo.com` the download
 itself needs.
 
-> **Status:** `1.6.0`, the first public version line. The desktop player is
+> **Status:** `1.8.1`, the first public version line. The desktop player is
 > supported; more improvements are planned. The script's `@updateURL` /
 > `@downloadURL` point at `main`, so the raw install URL below is always the
 > newest build.
@@ -77,7 +77,8 @@ maintainers: [docs/DEVELOPMENT.md § Releasing](docs/DEVELOPMENT.md#releasing).
   action bar under the video — next to **Share**, **Save** and YouTube's own
   download button, in the same tonal style. The menu opens below it. If YouTube
   has not rendered that bar, the button temporarily moves to the player's right
-  control bar (left of the gear).
+  control bar (left of the gear); if that bar is missing too, it floats in the
+  player's top-right corner.
 - **Shorts.** The button appears in the action rail on the right; if the markup
   changes, it falls back to a floating button beside the player. The menu opens
   to the left.
@@ -87,7 +88,9 @@ maintainers: [docs/DEVELOPMENT.md § Releasing](docs/DEVELOPMENT.md#releasing).
   resolution, container and size. A single-file row downloads directly; a row
   with the hint *Video and audio will be merged in your browser* is the merged
   pair of the same height. The merge row is offered only when that height has no
-  playable single-file version.
+  playable single-file version. If the video carries several audio languages,
+  the row's hint names them and clicking it asks which one to save; a
+  progressive file is then remuxed with the chosen track.
 - **Cancel.** While a download runs, the row shows progress and a cancel
   button. Closing the menu does not interrupt the download.
 
@@ -115,12 +118,14 @@ something to offer:
   `sddefault`, `hqdefault`, `mqdefault` and `default` names in that order and
   keeps the first that loads. The **Copy** button beside it puts the image on
   the clipboard as PNG, converting the JPEG YouTube serves.
-- **Video** — every progressive format up to 720p, plus merge options for
-  heights that exist only as DASH tracks. Each row states its own resolution,
-  container and size. If the video has several audio tracks, the merge row
-  lists them before downloading, with your interface language first and the
-  default track next.
-- **Audio** — the best `audio/mp4` (AAC) track as M4A.
+- **Video** — every progressive format up to 720p, one row per quality and
+  container, plus merge options for heights that exist only as DASH tracks.
+  Each row states its own resolution, container and size. When the video has
+  several audio languages, the row's hint names them and clicking it lists the
+  tracks before downloading, with your interface language first and the default
+  track next — for a merged pair just as for a progressive file.
+- **Audio** — the best `audio/mp4` (AAC) track as M4A, with the same language
+  choice when the video has several.
 
 Options that cannot work are still shown, disabled, with a one-line reason —
 never silently hidden.

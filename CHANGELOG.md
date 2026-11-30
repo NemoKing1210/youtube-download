@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-11-30
+
+### Fixed
+
+- The audio-language choice now also appears when the language tracks in the
+  player response exist but carry no direct URL yet (SABR-only clients). Such a
+  track is resolved through the fallback clients when the download starts, so
+  a 360p row no longer downloads silently with one arbitrary language in that
+  case.
+- A progressive row's dub choice is enabled even when only the adaptive audio
+  URL is missing, and the audio-only row works the same way.
+
+### Added
+
+- "Copy logs" now records which progressive and adaptive audio tracks the
+  player exposed, with their labels and whether a direct URL was present, to
+  make a missing language choice diagnosable.
+
+## [1.8.0] - 2026-11-30
+
+### Added
+
+- Audio-language choice for every video row, not only the merged 720p one. Even
+  when a quality ships as a single progressive file, its row lists the language
+  tracks from the adaptive response and remuxes that file with the chosen track;
+  when YouTube publishes one muxed file per language, those files are offered
+  directly. The interface language comes first, the default track next.
+- Multi-language progressive formats are grouped into one row per quality and
+  container instead of indistinguishable duplicates with the same label.
+- The audio-only row offers the same language choice instead of silently saving
+  one track.
+- A refused progressive download that falls back to merging keeps the language
+  the user picked, matched by `audioTrack.id` in the freshly fetched response.
+
+### Fixed
+
+- Multi-language progressive formats are no longer listed twice with the same
+  label, and selecting the right language no longer depends on the itag alone
+  (dubs often share one). A progressive row's chosen language is kept when the
+  file has to be remuxed or its URL refreshed.
+
+## [1.7.0] - 2026-11-30
+
+### Added
+
+- A last-resort launcher placement. If both the video action bar and the
+  player's right control bar are missing after a YouTube markup change, the
+  download button now floats in the player's top-right corner instead of
+  disappearing. It lives inside the player element, so it also works in
+  fullscreen, and it moves back into the native bar as soon as one appears.
+- The Shorts launcher also finds its container through `#shorts-player` and
+  `.html5-video-player` when the reel selectors stop matching.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added
@@ -337,7 +390,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streams with `signatureCipher` are unsupported and disabled in the menu.
 - Merging supports H.264/AAC in MP4 only.
 
-[Unreleased]: https://github.com/NemoKing1210/youtube-download/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/NemoKing1210/youtube-download/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.8.1
+[1.8.0]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.8.0
+[1.7.0]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.7.0
 [1.6.0]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.6.0
 [1.5.3]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.3
 [1.5.2]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.2

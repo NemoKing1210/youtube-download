@@ -57,6 +57,17 @@ const audioGerman = {
   audioTrack: { displayName: 'German', id: 'de.2' },
 };
 
+const progressive360English = {
+  ...progressive360,
+  audioTrack: { displayName: 'English (US)', id: 'en-US.4', audioIsDefault: true },
+};
+
+const progressive360German = {
+  ...progressive360,
+  url: 'https://example.test/18-de',
+  audioTrack: { displayName: 'German', id: 'de.2' },
+};
+
 function withStreaming(formats, adaptiveFormats) {
   return { ...base, response: { streamingData: { formats, adaptiveFormats } } };
 }
@@ -109,6 +120,152 @@ test('a multi-language merge row offers audio tracks with the user language firs
   assert.match(merge.choices[0].hint, /AAC/);
   assert.equal(merge.choices[1].label, 'English (US)');
   assert.equal(merge.toastKey, 'toast.videoSaved');
+
+  configureLocale('en');
+});
+
+test('a multi-language progressive row offers its audio tracks', () => {
+  configureLocale('de');
+
+  const items = video.buildItems(
+    withStreaming([progressive360English, progressive360German], []),
+  );
+
+  assert.equal(items.length, 1);
+  const progressive = items[0];
+  assert.equal(progressive.id, 'video.progressive.18');
+  assert.equal(progressive.disabled, false);
+  assert.equal(progressive.choices.length, 2);
+  assert.equal(progressive.choices[0].label, 'German');
+  assert.equal(progressive.choices[0].icon, 'audio');
+  assert.equal(progressive.choices[0].toastKey, 'toast.videoSaved');
+  assert.equal(progressive.choices[0].disabled, false);
+  assert.match(progressive.choices[0].hint, /360p/);
+  assert.equal(progressive.choices[1].label, 'English (US)');
+  assert.match(progressive.hint, /German.*English/);
+
+  configureLocale('en');
+});
+
+test('a progressive row with one audio track stays a single click', () => {
+  const items = video.buildItems(
+    withStreaming([progressive360], [adaptiveVideo720, audioEnglish]),
+  );
+  const progressive = items.find((item) => item.id === 'video.progressive.18');
+
+  assert.ok(progressive);
+  assert.equal(progressive.choices, undefined);
+});
+
+test('a one-file progressive row asks among the adaptive audio languages', () => {
+  configureLocale('de');
+
+  const items = video.buildItems(
+    withStreaming([progressive360], [adaptiveVideo720, audioEnglish, audioGerman]),
+  );
+  const progressive = items.find((item) => item.id === 'video.progressive.18');
+
+  assert.ok(progressive);
+  assert.equal(progressive.disabled, false);
+  assert.equal(progressive.choices.length, 2);
+  assert.equal(progressive.choices[0].label, 'German');
+  assert.equal(progressive.choices[0].icon, 'audio');
+  assert.equal(progressive.choices[0].toastKey, 'toast.videoSaved');
+  assert.equal(progressive.choices[0].disabled, false);
+  assert.match(progressive.choices[0].hint, /AAC/);
+  assert.equal(progressive.choices[1].label, 'English (US)');
+  assert.match(progressive.hint, /German.*English/);
+
+  configureLocale('en');
+});
+
+test('a progressive row offers tracks whose urls need a refresh', () => {
+  configureLocale('de');
+
+  const ciphered = (format) => ({
+    ...format,
+    url: undefined,
+    signatureCipher: 's=abc&sp=sig&url=https%3A%2F%2Fexample.test%2Faudio',
+  });
+
+  const items = video.buildItems(
+    withStreaming(
+      [progressive360],
+      [ciphered(audioEnglish), ciphered(audioGerman)],
+    ),
+  );
+  const progressive = items.find((item) => item.id === 'video.progressive.18');
+
+  assert.ok(progressive);
+  assert.equal(progressive.choices.length, 2);
+  assert.equal(progressive.choices[0].label, 'German');
+  assert.equal(progressive.choices[0].disabled, false);
+
+  configureLocale('en');
+});
+
+test('a webm progressive row does not offer an unsupported remux', () => {
+  const progressiveWebm = {
+    itag: 43,
+    mimeType: 'video/webm; codecs="vp8, vorbis"',
+    height: 360,
+    qualityLabel: '360p',
+    url: 'https://example.test/43',
+  };
+
+  const items = video.buildItems(
+    withStreaming([progressiveWebm], [audioEnglish, audioGerman]),
+  );
+  const progressive = items.find((item) => item.id === 'video.progressive.43');
+
+  assert.ok(progressive);
+  assert.equal(progressive.choices, undefined);
+  assert.equal(progressive.hint, undefined);
+});
+
+test('a progressive row is disabled only when every track is ciphered', () => {
+  const cipheredGerman = {
+    ...progressive360German,
+    url: undefined,
+    signatureCipher: 's=abc&sp=sig&url=https%3A%2F%2Fexample.test%2F18-de',
+  };
+
+  const items = video.buildItems(
+    withStreaming([progressive360English, cipheredGerman], []),
+  );
+  const progressive = items.find((item) => item.id === 'video.progressive.18');
+
+  assert.ok(progressive);
+  assert.equal(progressive.disabled, false);
+  assert.equal(progressive.choices[1].disabled, true);
+  assert.ok(progressive.choices[1].disabledReason);
+
+  const allCiphered = video.buildItems(
+    withStreaming(
+      [
+        { ...progressive360English, url: undefined, signatureCipher: 's=a&sp=b' },
+        cipheredGerman,
+      ],
+      [],
+    ),
+  );
+  assert.equal(allCiphered[0].disabled, true);
+  assert.ok(allCiphered[0].disabledReason);
+});
+
+test('an audio-only row offers the language tracks too', () => {
+  configureLocale('de');
+
+  const items = video.buildItems(
+    withStreaming([progressive360], [audioEnglish, audioGerman]),
+  );
+  const audio = items.find((item) => item.id === 'video.audio');
+
+  assert.ok(audio);
+  assert.equal(audio.choices.length, 2);
+  assert.equal(audio.choices[0].label, 'German');
+  assert.equal(audio.choices[0].toastKey, 'toast.audioSaved');
+  assert.match(audio.choices[0].hint, /AAC/);
 
   configureLocale('en');
 });

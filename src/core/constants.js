@@ -3,7 +3,7 @@
  * All DOM selectors live here so a YouTube markup change is a one-file fix.
  */
 
-export const VERSION = '1.6.0';
+export const VERSION = '1.8.1';
 export const MAX_HEIGHT = 720;
 
 export const STORAGE_KEY = 'yd_settings_v1';
@@ -31,6 +31,7 @@ export const ERR = Object.freeze({
 export const SEL = Object.freeze({
   moviePlayer: '#movie_player',
   shortsPlayer: '#shorts-player',
+  html5Player: '.html5-video-player',
   videoInPlayer: '#movie_player video, #shorts-player video',
   videoAny: 'video',
   watchRightControls: '.ytp-right-controls',

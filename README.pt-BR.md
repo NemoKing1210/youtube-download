@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Um userscript que adiciona ao YouTube um único botão de download bem integrado.
 Um só menu salva o quadro atual, a miniatura, o vídeo (até 720p) ou a faixa de
@@ -18,10 +18,10 @@ Um só menu salva o quadro atual, a miniatura, o vídeo (até 720p) ou a faixa d
   a área de transferência** de um clique do quadro.
 - **Vídeo** — streams progressivos (geralmente 360p) são salvos diretamente;
   quando a qualidade desejada só existe como faixas DASH separadas, o script
-  baixa vídeo e áudio e os une em um MP4 no navegador, perguntando qual faixa de
-  áudio usar quando há várias.
+  baixa vídeo e áudio e os une em um MP4 no navegador. Se o vídeo oferece vários
+  idiomas de áudio, qualquer um desses caminhos pergunta antes qual faixa salvar.
 - **Somente áudio** — a faixa de áudio como M4A, ou WebM quando o YouTube só
-  entrega o áudio em WebM.
+  entrega o áudio em WebM, perguntando o idioma quando há vários.
 - **Configurações** — idioma da interface (automático mais 10 idiomas), formato
   do quadro, restaurar e **Copiar registros** para diagnóstico.
 - Temas claro e escuro no estilo do YouTube, animações de abertura e fechamento,
@@ -31,7 +31,7 @@ Tudo roda localmente no navegador: sem servidores, sem análises e sem envio de
 dados para lugar nenhum, exceto as requisições ao YouTube e ao `googlevideo.com`
 de que o próprio download precisa.
 
-> **Status:** `1.6.0`, a primeira linha de versões públicas. O player de desktop
+> **Status:** `1.8.1`, a primeira linha de versões públicas. O player de desktop
 > é suportado; mais melhorias estão planejadas. Os `@updateURL` / `@downloadURL`
 > do script apontam para `main`, então a URL de instalação direta abaixo sempre
 > leva à compilação mais recente.
@@ -79,7 +79,8 @@ automaticamente. Passos de lançamento para mantenedores:
   próprio botão de download do YouTube, no mesmo estilo tonal. O menu abre
   abaixo. Se o YouTube ainda não renderizou essa barra, o botão passa
   temporariamente para a barra de controles direita do player (à esquerda da
-  engrenagem).
+  engrenagem). Se ela também faltar, o botão flutua no canto superior direito do
+  player.
 - **Shorts.** O botão aparece na barra de ações à direita; se a marcação mudar,
   ele recorre a um botão flutuante ao lado do player. O menu abre à esquerda.
 - **Quadro.** Pause o vídeo, abra o menu e escolha **Salvar quadro**. O botão de
@@ -88,7 +89,9 @@ automaticamente. Passos de lançamento para mantenedores:
   contêiner e tamanho. Uma linha de arquivo único baixa diretamente; uma linha
   com a indicação *Vídeo e áudio serão unidos no seu navegador* é o par unido da
   mesma altura. A linha de união só é oferecida quando essa altura não tem uma
-  versão de arquivo único reproduzível.
+  versão de arquivo único reproduzível. Se o vídeo tiver vários idiomas de áudio,
+  a dica da linha os lista e o clique pergunta qual salvar; o arquivo progressivo
+  é então remuxado com a faixa escolhida.
 - **Cancelar.** Durante um download, a linha mostra o progresso e um botão de
   cancelar. Fechar o menu não interrompe o download.
 
@@ -116,12 +119,14 @@ a oferecer:
   `sddefault`, `hqdefault`, `mqdefault` e `default` nessa ordem e fica com a
   primeira que carregar. O botão **Copiar** ao lado coloca a imagem na área de
   transferência como PNG, convertendo o JPEG servido pelo YouTube.
-- **Vídeo** — todos os formatos progressivos até 720p, mais opções de união para
-  alturas que existem apenas como faixas DASH. Cada linha informa sua própria
-  resolução, contêiner e tamanho. Se o vídeo tiver várias faixas de áudio, a
-  união as lista antes do download: primeiro o idioma da interface, depois a
-  faixa padrão.
-- **Áudio** — a melhor faixa `audio/mp4` (AAC) como M4A.
+- **Vídeo** — todos os formatos progressivos até 720p, uma linha por qualidade e
+  contêiner, mais opções de união para alturas que existem apenas como faixas
+  DASH. Cada linha informa sua própria resolução, contêiner e tamanho. Se o vídeo
+  tiver vários idiomas de áudio, a dica da linha os lista e o clique os mostra
+  antes do download: primeiro o idioma da interface, depois a faixa padrão —
+  tanto no par unido quanto no arquivo progressivo.
+- **Áudio** — a melhor faixa `audio/mp4` (AAC) como M4A, com a mesma escolha de
+  idioma quando o vídeo tem vários.
 
 Opções que não podem funcionar continuam visíveis, desativadas, com um motivo de
 uma linha — nunca escondidas em silêncio.

@@ -630,7 +630,12 @@ export async function refreshStreamUrl(videoId, target, { signal, failed } = {})
  * some clients' progressive URLs with 403, while the adaptive tracks of the
  * same clients answer range requests normally.
  */
-export function pickAdaptivePairFormats(streamingData, height, preferredLanguage = '') {
+export function pickAdaptivePairFormats(
+  streamingData,
+  height,
+  preferredLanguage = '',
+  preferredTrackId = '',
+) {
   const formats = (
     Array.isArray(streamingData?.adaptiveFormats) ? streamingData.adaptiveFormats : []
   ).filter((format) => typeof format?.url === 'string' && format.url.length > 0);
@@ -645,7 +650,11 @@ export function pickAdaptivePairFormats(streamingData, height, preferredLanguage
       /avc1/i.test(format?.mimeType ?? '') &&
       (wanted <= 0 || (Number(format.height) || 0) === wanted),
   );
-  const audios = selectAdaptiveAudioTracks(streamingData, preferredLanguage);
+  const audios = selectAdaptiveAudioTracks(
+    streamingData,
+    preferredLanguage,
+    preferredTrackId,
+  );
 
   if (videos.length === 0 || audios.length === 0) return null;
 
@@ -661,7 +670,7 @@ export function pickAdaptivePairFormats(streamingData, height, preferredLanguage
 export async function fetchAdaptivePair(
   videoId,
   height,
-  { signal, failed, preferredLanguage = '' } = {},
+  { signal, failed, preferredLanguage = '', preferredTrackId = '' } = {},
 ) {
   if (!videoId) return null;
 
@@ -681,7 +690,12 @@ export async function fetchAdaptivePair(
     });
     if (!streamingData) continue;
 
-    const pair = pickAdaptivePairFormats(streamingData, height, preferredLanguage);
+    const pair = pickAdaptivePairFormats(
+      streamingData,
+      height,
+      preferredLanguage,
+      preferredTrackId,
+    );
     if (!pair) {
       logInfo('alternate client has no adaptive pair at this height', {
         client: client.key,

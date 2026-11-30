@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Un userscript qui ajoute à YouTube un unique bouton de téléchargement bien
 intégré. Un seul menu enregistre l’image courante, la miniature, la vidéo
@@ -19,10 +19,11 @@ Shorts.
   dans le presse-papiers** en un clic que l’image.
 - **Vidéo** — les flux progressifs (souvent 360p) sont enregistrés directement ;
   lorsque la qualité voulue n’existe qu’en pistes DASH séparées, le script
-  télécharge la vidéo et l’audio puis les fusionne en MP4 dans le navigateur, en
-  demandant quelle piste audio utiliser s’il y en a plusieurs.
+  télécharge la vidéo et l’audio puis les fusionne en MP4 dans le navigateur. Si
+  la vidéo propose plusieurs langues audio, chacun de ces chemins demande d’abord
+  quelle piste enregistrer.
 - **Audio seul** — la piste audio en M4A, ou en WebM lorsque YouTube ne sert
-  l’audio qu’en WebM.
+  l’audio qu’en WebM, en demandant la langue s’il y en a plusieurs.
 - **Paramètres** — langue de l’interface (automatique et 10 langues), format de
   l’image, réinitialisation et **Copier les journaux** pour le diagnostic.
 - Thèmes clair et sombre assortis à YouTube, animations d’ouverture et de
@@ -33,7 +34,7 @@ Tout s’exécute localement dans le navigateur : pas de serveur, pas d’analys
 aucune donnée envoyée ailleurs que dans les requêtes vers YouTube et
 `googlevideo.com` dont le téléchargement lui-même a besoin.
 
-> **État :** `1.6.0`, la première ligne de versions publiques. Le lecteur de
+> **État :** `1.8.1`, la première ligne de versions publiques. Le lecteur de
 > bureau est pris en charge ; d’autres améliorations sont prévues. Les
 > `@updateURL` / `@downloadURL` du script pointent vers `main`, donc l’URL
 > d’installation brute ci-dessous mène toujours à la version la plus récente.
@@ -83,7 +84,8 @@ automatiquement. Étapes de publication pour les mainteneurs :
   propre bouton de téléchargement de YouTube, dans le même style tonal. Le menu
   s’ouvre en dessous. Si YouTube n’a pas encore affiché cette barre, le bouton
   passe temporairement dans la barre de contrôles droite du lecteur (à gauche de
-  l’engrenage).
+  l’engrenage). Si elle manque aussi, le bouton flotte dans le coin supérieur
+  droit du lecteur.
 - **Shorts.** Le bouton apparaît dans la barre d’actions de droite ; si le balisage
   change, il se rabat sur un bouton flottant à côté du lecteur. Le menu s’ouvre à
   gauche.
@@ -94,7 +96,9 @@ automatiquement. Étapes de publication pour les mainteneurs :
   une ligne avec l’indication *La vidéo et l’audio seront fusionnés dans votre
   navigateur* est la paire fusionnée de la même hauteur. La ligne de fusion n’est
   proposée que lorsque cette hauteur n’a pas de version jouable en fichier
-  unique.
+  unique. Si la vidéo a plusieurs langues audio, l’indication de la ligne les
+  énumère et un clic demande laquelle enregistrer ; le fichier progressif est
+  alors refusionné avec la piste choisie.
 - **Annuler.** Pendant un téléchargement, la ligne affiche la progression et un
   bouton d’annulation. Fermer le menu n’interrompt pas le téléchargement.
 
@@ -123,12 +127,15 @@ n’apparaît que lorsqu’il a quelque chose à proposer :
   ordre et garde le premier qui se charge. Le bouton **Copier** à côté place
   l’image dans le presse-papiers en PNG, en convertissant le JPEG servi par
   YouTube.
-- **Vidéo** — tous les formats progressifs jusqu’à 720p, plus des options de
-  fusion pour les hauteurs qui n’existent qu’en pistes DASH. Chaque ligne indique
-  sa propre résolution, son conteneur et sa taille. Si la vidéo a plusieurs
-  pistes audio, la fusion les liste avant le téléchargement : la langue de
-  l’interface d’abord, puis la piste par défaut.
-- **Audio** — la meilleure piste `audio/mp4` (AAC) en M4A.
+- **Vidéo** — tous les formats progressifs jusqu’à 720p, une ligne par qualité et
+  par conteneur, plus des options de fusion pour les hauteurs qui n’existent
+  qu’en pistes DASH. Chaque ligne indique sa propre résolution, son conteneur et
+  sa taille. Si la vidéo a plusieurs langues audio, l’indication de la ligne les
+  énumère et un clic les liste avant le téléchargement : la langue de l’interface
+  d’abord, puis la piste par défaut — pour une paire fusionnée comme pour un
+  fichier progressif.
+- **Audio** — la meilleure piste `audio/mp4` (AAC) en M4A, avec le même choix de
+  langue lorsque la vidéo en propose plusieurs.
 
 Les options qui ne peuvent pas fonctionner restent affichées, désactivées, avec
 une raison d’une ligne — jamais masquées en silence.

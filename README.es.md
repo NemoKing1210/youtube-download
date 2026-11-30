@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Un userscript que añade a YouTube un único botón de descarga bien integrado. Un
 solo menú guarda el fotograma actual, la miniatura, el vídeo (hasta 720p) o su
@@ -18,10 +18,11 @@ pista de audio, tanto en vídeos normales como en directos y Shorts.
   **Copiar al portapapeles** de un clic que el fotograma.
 - **Vídeo** — los flujos progresivos (normalmente 360p) se guardan directamente;
   cuando la calidad deseada solo existe como pistas DASH separadas, el script
-  descarga vídeo y audio y los une en un MP4 dentro del navegador, preguntando
-  qué pista de audio usar si hay varias.
+  descarga vídeo y audio y los une en un MP4 dentro del navegador. Si el vídeo
+  ofrece varios idiomas de audio, cualquiera de estos caminos pregunta antes qué
+  pista guardar.
 - **Solo audio** — la pista de audio como M4A, o WebM cuando YouTube solo sirve
-  el audio en WebM.
+  el audio en WebM, preguntando qué idioma si hay varios.
 - **Ajustes** — idioma de la interfaz (automático y 10 idiomas), formato del
   fotograma, restablecer y **Copiar registros** para el diagnóstico.
 - Temas claro y oscuro a juego con YouTube, animaciones de apertura y cierre,
@@ -31,7 +32,7 @@ Todo se ejecuta localmente en el navegador: sin servidores, sin analíticas y si
 enviar datos a ningún sitio, salvo las peticiones a YouTube y `googlevideo.com`
 que necesita la propia descarga.
 
-> **Estado:** `1.6.0`, la primera línea de versiones públicas. Se admite el
+> **Estado:** `1.8.1`, la primera línea de versiones públicas. Se admite el
 > reproductor de escritorio; hay más mejoras previstas. `@updateURL` /
 > `@downloadURL` del script apuntan a `main`, así que la URL de instalación
 > directa de abajo siempre lleva a la compilación más reciente.
@@ -78,7 +79,8 @@ automáticamente. Pasos de publicación para mantenedores:
   acciones bajo el vídeo, junto a **Compartir**, **Guardar** y el propio botón de
   descarga de YouTube, con el mismo estilo tonal. El menú se abre debajo. Si
   YouTube aún no ha dibujado esa barra, el botón pasa temporalmente a la barra de
-  controles derecha del reproductor (a la izquierda del engranaje).
+  controles derecha del reproductor (a la izquierda del engranaje). Si tampoco
+  existe, el botón flota en la esquina superior derecha del reproductor.
 - **Shorts.** El botón aparece en la barra de acciones de la derecha; si cambia
   el marcado, recurre a un botón flotante junto al reproductor. El menú se abre a
   la izquierda.
@@ -88,7 +90,10 @@ automáticamente. Pasos de publicación para mantenedores:
   contenedor y tamaño. Una fila de archivo único descarga directamente; una fila
   con la indicación *El vídeo y el audio se unirán en tu navegador* es el par
   unido de la misma altura. La fila de unión solo se ofrece cuando esa altura no
-  tiene una versión de archivo único reproducible.
+  tiene una versión de archivo único reproducible. Si el vídeo tiene varios
+  idiomas de audio, la pista del texto de la fila los enumera y al hacer clic se
+  elige cuál guardar; el archivo progresivo se vuelve a unir con la pista
+  elegida.
 - **Cancelar.** Mientras se descarga, la fila muestra el progreso y un botón de
   cancelar. Cerrar el menú no interrumpe la descarga.
 
@@ -117,12 +122,14 @@ tiene algo que ofrecer:
   en ese orden y conserva la primera que cargue. El botón **Copiar** de al lado
   pone la imagen en el portapapeles como PNG, convirtiendo el JPEG que sirve
   YouTube.
-- **Vídeo** — todos los formatos progresivos hasta 720p, más opciones de unión
-  para alturas que solo existen como pistas DASH. Cada fila indica su propia
-  resolución, contenedor y tamaño. Si el vídeo tiene varias pistas de audio, la
-  unión las muestra antes de descargar: primero el idioma de la interfaz y luego
-  la pista predeterminada.
-- **Audio** — la mejor pista `audio/mp4` (AAC) como M4A.
+- **Vídeo** — todos los formatos progresivos hasta 720p, una fila por calidad y
+  contenedor, más opciones de unión para alturas que solo existen como pistas
+  DASH. Cada fila indica su propia resolución, contenedor y tamaño. Si el vídeo
+  tiene varios idiomas de audio, la pista de la fila los enumera y al hacer clic
+  se muestran antes de descargar: primero el idioma de la interfaz y luego la
+  pista predeterminada, tanto en una unión como en un archivo progresivo.
+- **Audio** — la mejor pista `audio/mp4` (AAC) como M4A, con la misma elección de
+  idioma cuando el vídeo tiene varias.
 
 Las opciones que no pueden funcionar se siguen mostrando, desactivadas y con una
 razón de una línea, nunca ocultas en silencio.

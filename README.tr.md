@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.8.1-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 YouTube’a tek ve düzenli bir indirme düğmesi ekleyen bir userscript. Tek bir menü
 geçerli video karesini, küçük resmi, videoyu (720p’ye kadar) veya ses parçasını
@@ -18,10 +18,10 @@ kaydeder — normal videolarda, canlı yayınlarda ve Shorts’ta.
   düğmesi kullanılır.
 - **Video** — ilerlemeli akışlar (genellikle 360p) doğrudan kaydedilir; istenen
   kalite yalnızca ayrı DASH parçaları olarak varsa betik videoyu ve sesi indirir
-  ve tarayıcıda tek bir MP4 olarak birleştirir; birden çok ses parçası varsa
-  hangisinin kullanılacağını sorar.
+  ve tarayıcıda tek bir MP4 olarak birleştirir. Video birden çok ses dili
+  sunuyorsa iki yol da önce hangi parçanın kaydedileceğini sorar.
 - **Yalnızca ses** — ses parçası M4A olarak; YouTube sesi yalnızca WebM olarak
-  sunuyorsa WebM olarak.
+  sunuyorsa WebM olarak; birden çok dil varsa hangisinin kullanılacağı sorulur.
 - **Ayarlar** — arayüz dili (otomatik ve 10 dil), kare biçimi, sıfırlama ve tanı
   için **Günlükleri kopyala**.
 - YouTube’a uygun açık ve koyu temalar, açılış ve kapanış animasyonları, klavye
@@ -31,7 +31,7 @@ Her şey tarayıcıda yerel olarak çalışır: sunucu yok, analiz yok ve indirm
 kendisi için gereken YouTube ile `googlevideo.com` istekleri dışında hiçbir yere
 veri gönderilmez.
 
-> **Durum:** `1.6.0`, ilk genel sürüm çizgisi. Masaüstü oynatıcı destekleniyor;
+> **Durum:** `1.8.1`, ilk genel sürüm çizgisi. Masaüstü oynatıcı destekleniyor;
 > daha fazla iyileştirme planlanıyor. Betiğin `@updateURL` / `@downloadURL`
 > değerleri `main` dalına işaret eder, bu yüzden aşağıdaki doğrudan kurulum
 > bağlantısı her zaman en yeni derlemeye gider.
@@ -78,7 +78,8 @@ günceller. Bakımcılar için sürüm adımları:
   işlem çubuğunda durur — **Paylaş**, **Kaydet** ve YouTube’un kendi indirme
   düğmesinin yanında, aynı tonlu stilde. Menü altında açılır. YouTube o çubuğu
   henüz oluşturmadıysa düğme geçici olarak oynatıcının sağ denetim çubuğuna
-  (dişlinin soluna) taşınır.
+  (dişlinin soluna) taşınır. O da yoksa düğme oynatıcının sağ üst köşesinde
+  yüzer.
 - **Shorts.** Düğme sağdaki işlem çubuğunda görünür; işaretleme değişirse
   oynatıcının yanında yüzen bir düğmeye döner. Menü solda açılır.
 - **Kare.** Videoyu duraklatın, menüyü açın ve **Kareyi kaydet** seçin. Yanındaki
@@ -87,7 +88,9 @@ günceller. Bakımcılar için sürüm adımları:
   kapsayıcı ve boyut. Tek dosyalı satır doğrudan indirir; *Video ve ses
   tarayıcınızda birleştirilecek* ipucunu taşıyan satır aynı yükseklikteki
   birleştirilmiş çifttir. Birleştirme satırı yalnızca o yükseklikte oynatılabilir
-  tek dosyalı sürüm yoksa sunulur.
+  tek dosyalı sürüm yoksa sunulur. Video birden çok ses dili taşıyorsa satırın
+  ipucu bunları listeler ve tıklama hangisinin kaydedileceğini sorar; ilerlemeli
+  dosya seçilen parçayla yeniden birleştirilir.
 - **İptal.** İndirme sürerken satır ilerlemeyi ve bir iptal düğmesini gösterir.
   Menüyü kapatmak indirmeyi kesmez.
 
@@ -114,12 +117,14 @@ varsa görünür:
   `default` adlarını bu sırayla dener ve yüklenen ilkini tutar. Yanındaki
   **Kopyala** düğmesi, YouTube’un sunduğu JPEG’i dönüştürerek görseli PNG olarak
   panoya koyar.
-- **Video** — 720p’ye kadar her ilerlemeli biçim, ayrıca yalnızca DASH parçaları
-  olarak var olan yükseklikler için birleştirme seçenekleri. Her satır kendi
-  çözünürlüğünü, kapsayıcısını ve boyutunu belirtir. Videoda birden çok ses
-  parçası varsa birleştirme, indirmeden önce bunları listeler: önce arayüz dili,
-  sonra varsayılan parça.
-- **Ses** — en iyi `audio/mp4` (AAC) parçası M4A olarak.
+- **Video** — 720p’ye kadar her ilerlemeli biçim, kalite ve kapsayıcı başına bir
+  satır, ayrıca yalnızca DASH parçaları olarak var olan yükseklikler için
+  birleştirme seçenekleri. Her satır kendi çözünürlüğünü, kapsayıcısını ve
+  boyutunu belirtir. Video birden çok ses dili taşıyorsa satırın ipucu bunları
+  listeler ve tıklama, indirmeden önce parçaları gösterir: önce arayüz dili,
+  sonra varsayılan parça — birleştirmede de ilerlemeli dosyada da.
+- **Ses** — en iyi `audio/mp4` (AAC) parçası M4A olarak; video birden çok dil
+  sunuyorsa aynı seçim sunulur.
 
 Çalışamayacak seçenekler yine de görünür, devre dışı ve tek satırlık bir
 gerekçeyle — asla sessizce gizlenmez.

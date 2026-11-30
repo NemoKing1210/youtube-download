@@ -81,6 +81,40 @@ function watchActionBar() {
   return bar?.isConnected ? bar : null;
 }
 
+/** Player element for watch/live pages, even if YouTube renames its bars. */
+function watchPlayer() {
+  return (
+    document.querySelector(SEL.moviePlayer) ||
+    document.querySelector(SEL.html5Player) ||
+    document.querySelector(SEL.videoAny)?.parentElement ||
+    null
+  );
+}
+
+/**
+ * Anchor the overlay to the viewport when the player itself is not a
+ * positioning context; otherwise the CSS `top`/`right` do the work.
+ */
+function placeOverlayButton(button, player) {
+  if (getComputedStyle(player).position !== 'static') {
+    button.style.position = '';
+    button.style.left = '';
+    button.style.top = '';
+    button.style.right = '';
+    return;
+  }
+
+  const rect = player.getBoundingClientRect();
+  const size = 40;
+  const left = clamp(rect.right - size - 12, 8, window.innerWidth - size - 8);
+  const top = clamp(rect.top + 12, 8, window.innerHeight - size - 8);
+
+  button.style.position = 'fixed';
+  button.style.left = `${Math.round(left)}px`;
+  button.style.top = `${Math.round(top)}px`;
+  button.style.right = 'auto';
+}
+
 /** Match the gap YouTube uses between its own action-bar buttons. */
 function applyActionSpacing(button, bar) {
   if (button.dataset.ydSpacingFor === 'action' && button.parentElement === bar) {
@@ -101,7 +135,10 @@ function applyActionSpacing(button, bar) {
 function ensureWatch() {
   const bar = watchActionBar();
   const controls = bar ? null : watchControls();
-  const target = bar || controls;
+  // Last resort: neither the action bar nor the player controls exist, so
+  // float the button over the player itself instead of disappearing.
+  const player = bar || controls ? null : watchPlayer();
+  const target = bar || controls || player;
   if (!target) return null;
 
   let button =
@@ -110,25 +147,43 @@ function ensureWatch() {
 
   if (!button) {
     button = createWatchButton();
-    logInfo('watch launcher mounted', { placement: bar ? 'actions' : 'player' });
+    logInfo('watch launcher mounted', {
+      placement: bar ? 'actions' : controls ? 'player-controls' : 'player-overlay',
+    });
   }
 
   if (bar) {
     // Sit in the action row, with the same tonal circle as YouTube's buttons.
     button.classList.add('yd-launcher--action');
-    button.classList.remove('ytp-button');
+    button.classList.remove('ytp-button', 'yd-launcher--overlay');
+    button.style.position = '';
+    button.style.left = '';
+    button.style.top = '';
+    button.style.right = '';
     button.dataset.ydPlacement = 'below';
     if (button.parentElement !== bar) bar.append(button);
     applyActionSpacing(button, bar);
-  } else {
-    button.classList.remove('yd-launcher--action');
+  } else if (controls) {
+    button.classList.remove('yd-launcher--action', 'yd-launcher--overlay');
     button.classList.add('ytp-button');
+    button.style.position = '';
+    button.style.left = '';
+    button.style.top = '';
+    button.style.right = '';
     button.dataset.ydPlacement = 'above';
     delete button.dataset.ydSpacingFor;
     button.style.marginLeft = '';
     if (button.parentElement !== controls) {
       controls.insertBefore(button, controls.firstElementChild);
     }
+  } else {
+    button.classList.remove('yd-launcher--action', 'ytp-button');
+    button.classList.add('yd-launcher--overlay');
+    button.dataset.ydPlacement = 'below';
+    delete button.dataset.ydSpacingFor;
+    button.style.marginLeft = '';
+    if (button.parentElement !== player) player.append(button);
+    placeOverlayButton(button, player);
   }
 
   updateLabel(button, 'tooltip.download');
@@ -150,7 +205,10 @@ function placeShortsButton(button, container) {
 function ensureShorts() {
   const reel =
     document.querySelector(SEL.shortsActiveReel) ||
-    document.querySelector(SEL.shortsContainer);
+    document.querySelector(SEL.shortsContainer) ||
+    document.querySelector(SEL.shortsPlayer) ||
+    document.querySelector(SEL.html5Player) ||
+    document.querySelector(SEL.videoAny)?.parentElement;
   if (!reel) return null;
 
   let button = document.getElementById(SHORTS_LAUNCHER_ID);
@@ -228,6 +286,7 @@ export function startLauncher() {
 
   window.addEventListener('resize', scheduleSync);
   window.addEventListener('scroll', scheduleSync, true);
+  document.addEventListener('fullscreenchange', scheduleSync);
 
   sync();
 
@@ -239,6 +298,7 @@ export function startLauncher() {
 
     window.removeEventListener('resize', scheduleSync);
     window.removeEventListener('scroll', scheduleSync, true);
+    document.removeEventListener('fullscreenchange', scheduleSync);
 
     if (positionFrame) {
       cancelAnimationFrame(positionFrame);
