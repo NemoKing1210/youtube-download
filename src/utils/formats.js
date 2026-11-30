@@ -215,6 +215,62 @@ export function selectProgressiveGroups(
 }
 
 
+/**
+ * Key that identifies one stream across responses: the itag names the
+ * quality/codec, the mime type guards against clients that reuse an itag for
+ * another container, and the audio track id keeps dubs of one itag apart.
+ */
+function streamKey(format) {
+  return [
+    String(format?.itag ?? ''),
+    String(format?.mimeType ?? '').toLowerCase(),
+    String(format?.audioTrack?.id ?? ''),
+  ].join('|');
+}
+
+/** Merge format arrays, keeping the first playable copy of each stream. */
+function mergeFormatLists(lists) {
+  const merged = [];
+  const seen = new Map();
+
+  for (const list of lists) {
+    for (const format of Array.isArray(list) ? list : []) {
+      if (!format) continue;
+
+      const key = streamKey(format);
+      const index = seen.get(key);
+      if (index === undefined) {
+        seen.set(key, merged.length);
+        merged.push(format);
+      } else if (!isPlayable(merged[index]) && isPlayable(format)) {
+        merged[index] = format;
+      }
+    }
+  }
+
+  return merged;
+}
+
+/**
+ * Combine the page response with fallback-client responses without dropping
+ * either side. The page usually has a working progressive 360p while its
+ * 720p tracks are SABR stubs; another client can sign those tracks but often
+ * has no muxed file at all.
+ */
+export function mergeStreamingData(primary, ...alternates) {
+  const sources = [primary, ...alternates].filter(Boolean);
+  if (sources.length === 0) return primary ?? null;
+  if (sources.length === 1) return sources[0];
+
+  return {
+    ...primary,
+    formats: mergeFormatLists(sources.map((source) => source.formats)),
+    adaptiveFormats: mergeFormatLists(
+      sources.map((source) => source.adaptiveFormats),
+    ),
+  };
+}
+
 /** Progressive (muxed video+audio) formats up to maxHeight, highest first. */
 export function selectProgressiveFormats(streamingData, maxHeight = 720) {
   const formats = Array.isArray(streamingData?.formats) ? streamingData.formats : [];
@@ -281,6 +337,41 @@ export function selectAdaptivePair(
   return video && audios.length > 0
     ? { video, audio: audios[0].format, audios }
     : null;
+}
+
+/** Highest video height the response names at or below the menu's cap. */
+export function maxVideoHeight(streamingData, maxHeight = 720) {
+  const formats = [
+    ...(Array.isArray(streamingData?.formats) ? streamingData.formats : []),
+    ...(Array.isArray(streamingData?.adaptiveFormats)
+      ? streamingData.adaptiveFormats
+      : []),
+  ];
+
+  let best = 0;
+  for (const format of formats) {
+    if (!isVideo(format)) continue;
+    const height = heightOf(format);
+    if (height > best && height <= maxHeight) best = height;
+  }
+  return best;
+}
+
+/**
+ * Highest quality the response can deliver right now: a playable muxed file
+ * or an H.264/AAC pair that can be merged.
+ */
+export function maxPlayableHeight(streamingData, maxHeight = 720) {
+  let best = 0;
+
+  for (const format of selectProgressiveFormats(streamingData, maxHeight)) {
+    if (isPlayable(format)) best = Math.max(best, heightOf(format));
+  }
+
+  const pair = selectAdaptivePair(streamingData, maxHeight);
+  if (pair) best = Math.max(best, heightOf(pair.video));
+
+  return best;
 }
 
 /** Largest thumbnail entry (by width × height), shaped for the UI. */

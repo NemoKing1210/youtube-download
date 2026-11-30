@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-11-30
+
+### Changed
+
+- 720p is now offered consistently. A page response used to count as good
+  enough as soon as it carried one playable stream, so its muxed 360p hid the
+  fact that 720p existed only as SABR stubs: the fallback clients were never
+  asked. When the best downloadable quality is below the best quality the
+  response names, the fallback clients are now asked for direct URLs and their
+  adaptive tracks are merged into the page response instead of replacing it.
+  The menu keeps the working 360p row and adds the mergeable 720p one.
+- When one client is not enough, responses from several fallback clients are
+  merged by itag, container and audio track, keeping the first copy with a
+  direct URL. A track that only one client can sign is no longer lost when
+  another client answers first. Collection stops at the first response that
+  closes the gap, so a working 720p costs one request, not three.
+- A video whose best quality really is 360p makes no extra requests: the
+  fallback is asked only when the response names a quality it cannot deliver.
+
 ## [1.8.7] - 2026-11-30
 
 ### Changed

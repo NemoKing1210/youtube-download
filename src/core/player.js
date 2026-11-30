@@ -7,10 +7,16 @@
  * one for the wanted video id.
  */
 
-import { ERR, SEL } from './constants.js';
+import { ERR, MAX_HEIGHT, SEL } from './constants.js';
 import { debug, logInfo, logWarn, makeError, urlInfo } from './log.js';
 import { fetchJson, fetchText } from './http.js';
-import { getPageDescriptor, selectAdaptiveAudioTracks } from '../utils/formats.js';
+import {
+  getPageDescriptor,
+  maxPlayableHeight,
+  maxVideoHeight,
+  mergeStreamingData,
+  selectAdaptiveAudioTracks,
+} from '../utils/formats.js';
 import { extractPlayerResponse } from '../utils/player-data.js';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -513,11 +519,12 @@ async function requestAlternateStreamingData(videoId, client, { signal } = {}) {
 }
 
 /**
- * Ask Innertube with fallback clients and keep every response that carries
- * direct URLs: when one client's URLs are refused, the next client is a
- * different chance. Cached: a menu open and a failed download share it.
+ * Ask Innertube with fallback clients and keep the responses that carry
+ * direct URLs. `stopWhen` lets the caller stop as soon as one answer is good
+ * enough: the menu needs one complete pair, not every client's copy. Cached
+ * per video, so opening the menu again does not repeat the requests.
  */
-async function fetchAlternateStreamingData(videoId, { signal } = {}) {
+async function fetchAlternateStreamingData(videoId, { signal, stopWhen } = {}) {
   const cached = refreshCache.get(videoId);
   if (cached && Date.now() - cached.at < REFRESH_TTL_MS) {
     logInfo('alternate responses from cache', {
@@ -540,6 +547,7 @@ async function fetchAlternateStreamingData(videoId, { signal } = {}) {
       if (list.length === 0) preferredClient.set(videoId, index);
       list.push(streamingData);
       logInfo('alternate response kept', { client: client.key, index });
+      if (stopWhen?.(streamingData, list)) break;
     }
   }
 
@@ -554,15 +562,53 @@ async function fetchAlternateStreamingData(videoId, { signal } = {}) {
   return list;
 }
 
-async function ensurePlayableStreamingData(videoId, streamingData, { signal } = {}) {
-  if (!streamingData || !hasStreamEntries(streamingData)) return streamingData;
-  if (countPlayableVideoFormats(streamingData) > 0) return streamingData;
+/**
+ * Whether another client is worth asking for direct URLs. The page response
+ * can be usable yet incomplete: its muxed 360p downloads, while 720p exists
+ * only as SABR stubs. Asking only when nothing at all is playable would leave
+ * that 720p unavailable on every video whose 360p still works.
+ */
+export function needsAlternateStreamingData(
+  streamingData,
+  maxHeight = MAX_HEIGHT,
+) {
+  if (!streamingData) return false;
+  if (countPlayableVideoFormats(streamingData) === 0) return true;
 
-  // The page response only has SABR stubs (or ciphered streams): try to
-  // obtain direct URLs from another client before giving up.
-  logInfo('page response has no direct urls, asking alternate clients', { videoId });
-  const alternates = await fetchAlternateStreamingData(videoId, { signal });
-  return alternates[0] ?? streamingData;
+  return (
+    maxPlayableHeight(streamingData, maxHeight) <
+    maxVideoHeight(streamingData, maxHeight)
+  );
+}
+
+export async function ensurePlayableStreamingData(videoId, streamingData, { signal } = {}) {
+  if (!streamingData || !hasStreamEntries(streamingData)) return streamingData;
+  if (!needsAlternateStreamingData(streamingData)) return streamingData;
+
+  const playable = countPlayableVideoFormats(streamingData) > 0;
+
+  logInfo(
+    playable
+      ? 'page response is missing a playable quality, asking alternate clients'
+      : 'page response has no direct urls, asking alternate clients',
+    { videoId },
+  );
+
+  // One complete answer is enough: the menu only needs a signed pair, and
+  // each extra client is another round trip before the menu can open.
+  const target = maxVideoHeight(streamingData);
+  const alternates = await fetchAlternateStreamingData(videoId, {
+    signal,
+    stopWhen: (candidate) => maxPlayableHeight(candidate) >= target,
+  });
+  if (alternates.length === 0) return streamingData;
+
+  // The page keeps its own (working) progressive URL and gains the adaptive
+  // tracks another client could sign. Replacing the response would trade a
+  // playable 360p for a mergeable 720p; merging offers both.
+  return playable
+    ? mergeStreamingData(streamingData, ...alternates)
+    : alternates[0];
 }
 
 function rememberIssued(url, index) {

@@ -10,6 +10,9 @@ import {
   selectAdaptivePair,
   selectAdaptiveAudioTracks,
   selectAudioTrackChoices,
+  maxVideoHeight,
+  maxPlayableHeight,
+  mergeStreamingData,
   pickAudioFormat,
   pickThumbnail,
   thumbnailCandidates,
@@ -465,5 +468,168 @@ test('formatOptionLabel describes quality, container and size', () => {
   assert.equal(
     formatOptionLabel({ qualityLabel: '360p', mimeType: 'video/webm; codecs="vp8"' }),
     '360p · WEBM',
+  );
+});
+
+test('maxVideoHeight names the best quality the response mentions, capped', () => {
+  assert.equal(maxVideoHeight(streamingData, 720), 720);
+  assert.equal(maxVideoHeight(streamingData, 480), 480);
+  assert.equal(maxVideoHeight({}, 720), 0);
+  assert.equal(maxVideoHeight(null, 720), 0);
+});
+
+test('maxPlayableHeight only counts tracks that can be downloaded now', () => {
+  const audio = {
+    itag: 140,
+    mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+    url: 'https://example.test/140',
+  };
+  const stub720 = {
+    itag: 136,
+    mimeType: 'video/mp4; codecs="avc1.4d401f"',
+    height: 720,
+    signatureCipher: 's=abc&sp=sig&url=https%3A%2F%2Fexample.test%2F136',
+  };
+  const progressive360 = {
+    itag: 18,
+    mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+    height: 360,
+    url: 'https://example.test/18',
+  };
+
+  // 720p is only a ciphered track and the audio has no signed video partner:
+  // the best deliverable quality is the muxed 360p file.
+  assert.equal(
+    maxPlayableHeight(
+      { formats: [progressive360], adaptiveFormats: [stub720, audio] },
+      720,
+    ),
+    360,
+  );
+
+  // A signed H.264 video and AAC audio at 720p make the merge row possible.
+  assert.equal(
+    maxPlayableHeight(
+      {
+        formats: [progressive360],
+        adaptiveFormats: [
+          { ...stub720, signatureCipher: undefined, url: 'https://example.test/136' },
+          audio,
+        ],
+      },
+      720,
+    ),
+    720,
+  );
+
+  // A playable muxed 720p needs no merge at all.
+  assert.equal(
+    maxPlayableHeight(
+      {
+        formats: [
+          {
+            itag: 22,
+            mimeType: 'video/mp4; codecs="avc1.64001F, mp4a.40.2"',
+            height: 720,
+            url: 'https://example.test/22',
+          },
+        ],
+      },
+      720,
+    ),
+    720,
+  );
+});
+
+test('mergeStreamingData keeps the page response and adds signed tracks', () => {
+  const page = {
+    formats: [
+      {
+        itag: 18,
+        mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+        height: 360,
+        url: 'https://example.test/18',
+      },
+    ],
+    adaptiveFormats: [
+      { itag: 136, mimeType: 'video/mp4; codecs="avc1.4d401f"', height: 720 },
+      {
+        itag: 140,
+        mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+        url: 'https://example.test/140-page',
+      },
+    ],
+  };
+  const alternate = {
+    formats: [],
+    adaptiveFormats: [
+      {
+        itag: 136,
+        mimeType: 'video/mp4; codecs="avc1.4d401f"',
+        height: 720,
+        url: 'https://example.test/136',
+      },
+      {
+        itag: 140,
+        mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+        url: 'https://example.test/140-alt',
+      },
+    ],
+  };
+
+  const merged = mergeStreamingData(page, alternate);
+
+  assert.equal(merged.formats.length, 1);
+  assert.equal(merged.formats[0].url, 'https://example.test/18');
+  assert.equal(merged.adaptiveFormats.length, 2);
+  assert.equal(
+    merged.adaptiveFormats.find((format) => format.itag === 136).url,
+    'https://example.test/136',
+  );
+  // The page's already authorised audio URL is not replaced by another client's.
+  assert.equal(
+    merged.adaptiveFormats.find((format) => format.itag === 140).url,
+    'https://example.test/140-page',
+  );
+
+  // Inputs are not mutated.
+  assert.equal(page.adaptiveFormats[0].url, undefined);
+});
+
+test('mergeStreamingData keeps tracks that only one client signed', () => {
+  const page = { adaptiveFormats: [] };
+  const videoOnly = {
+    adaptiveFormats: [
+      {
+        itag: 136,
+        mimeType: 'video/mp4; codecs="avc1.4d401f"',
+        height: 720,
+        url: 'https://example.test/136',
+      },
+    ],
+  };
+  const audioOnly = {
+    adaptiveFormats: [
+      {
+        itag: 140,
+        mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+        url: 'https://example.test/140-en',
+        audioTrack: { id: 'en-US.4' },
+      },
+      {
+        itag: 140,
+        mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+        url: 'https://example.test/140-de',
+        audioTrack: { id: 'de.2' },
+      },
+    ],
+  };
+
+  const merged = mergeStreamingData(page, videoOnly, audioOnly);
+
+  assert.equal(merged.adaptiveFormats.length, 3);
+  assert.deepEqual(
+    merged.adaptiveFormats.map((format) => format.audioTrack?.id ?? ''),
+    ['', 'en-US.4', 'de.2'],
   );
 });

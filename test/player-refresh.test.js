@@ -5,7 +5,10 @@ import {
   FALLBACK_CLIENTS,
   alternateCookieModes,
   buildAlternateRequest,
+  clearPlayerCache,
   countPlayableVideoFormats,
+  ensurePlayableStreamingData,
+  needsAlternateStreamingData,
   pickAdaptivePairFormats,
   pickPlayableUrl,
 } from '../src/core/player.js';
@@ -379,4 +382,154 @@ test('pickAdaptivePairFormats needs both tracks at the requested height', () => 
   );
   assert.equal(best.video.url, 'https://example.test/136');
   assert.equal(best.audio.url, 'https://example.test/140');
+});
+
+const progressive360 = {
+  itag: 18,
+  mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+  height: 360,
+  url: 'https://example.test/18',
+};
+
+const audio140 = {
+  itag: 140,
+  mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+  url: 'https://example.test/140',
+};
+
+test('needsAlternateStreamingData asks for help when a quality is still missing', () => {
+  // 360p plays while 720p exists only as a SABR stub: another client may sign it.
+  assert.equal(
+    needsAlternateStreamingData({
+      formats: [progressive360],
+      adaptiveFormats: [avc(136, 720, undefined)],
+    }),
+    true,
+  );
+
+  // A signed 720p video and AAC audio mean nothing is missing.
+  assert.equal(
+    needsAlternateStreamingData({
+      formats: [progressive360],
+      adaptiveFormats: [avc(136, 720, 'https://example.test/136'), audio140],
+    }),
+    false,
+  );
+
+  // A 360p-only video is complete, so no request is wasted on it.
+  assert.equal(
+    needsAlternateStreamingData({
+      formats: [progressive360],
+      adaptiveFormats: [avc(134, 360, 'https://example.test/134')],
+    }),
+    false,
+  );
+
+  // Audio-only and stub-only responses still need a video track.
+  assert.equal(needsAlternateStreamingData({ adaptiveFormats: [audio140] }), true);
+  assert.equal(needsAlternateStreamingData(null), false);
+});
+
+/**
+ * Run `body` with a fake fallback endpoint. Every request gets `response`,
+ * and the calls are recorded so a test can assert whether a client was asked.
+ */
+async function withAlternateClient(response, body) {
+  const originalGM = globalThis.GM_xmlhttpRequest;
+  const originalWindow = globalThis.window;
+  const requests = [];
+
+  globalThis.window = { ytcfg: { get: () => undefined } };
+  globalThis.GM_xmlhttpRequest = (options) => {
+    requests.push(JSON.parse(options.data));
+    options.onload({
+      status: 200,
+      responseHeaders: '',
+      response: JSON.stringify(response),
+    });
+    return { abort() {} };
+  };
+
+  clearPlayerCache();
+  try {
+    return await body(requests);
+  } finally {
+    clearPlayerCache();
+    if (originalGM === undefined) delete globalThis.GM_xmlhttpRequest;
+    else globalThis.GM_xmlhttpRequest = originalGM;
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+}
+
+test('a playable page response is merged with a fallback client, not replaced', async () => {
+  const response = {
+    streamingData: {
+      formats: [],
+      adaptiveFormats: [avc(136, 720, 'https://example.test/136'), audio140],
+    },
+  };
+
+  await withAlternateClient(response, async (requests) => {
+    const page = {
+      formats: [progressive360],
+      adaptiveFormats: [avc(136, 720, undefined)],
+    };
+
+    const merged = await ensurePlayableStreamingData('vid-merge', page);
+
+    // The first client already returns a complete 720p pair, so the menu is
+    // not delayed by asking the rest.
+    assert.equal(requests.length, 1);
+    // The working 360p row survives; the 720p track gains a signed URL.
+    assert.ok(merged.formats.some((format) => format.itag === 18));
+    assert.ok(
+      merged.adaptiveFormats.some(
+        (format) =>
+          format.itag === 136 && format.url === 'https://example.test/136',
+      ),
+    );
+  });
+});
+
+test('a complete page response does not ask other clients', async () => {
+  await withAlternateClient({ streamingData: {} }, async (requests) => {
+    const page = {
+      formats: [progressive360],
+      adaptiveFormats: [avc(136, 720, 'https://example.test/136'), audio140],
+    };
+
+    const result = await ensurePlayableStreamingData('vid-complete', page);
+
+    assert.equal(requests.length, 0);
+    assert.equal(result, page);
+  });
+});
+
+test('a page response without direct urls is still replaced by a fallback one', async () => {
+  const response = {
+    streamingData: {
+      formats: [],
+      adaptiveFormats: [avc(136, 720, 'https://example.test/136'), audio140],
+    },
+  };
+
+  await withAlternateClient(response, async (requests) => {
+    const page = {
+      formats: [{ ...progressive360, url: undefined, signatureCipher: 's=abc' }],
+      adaptiveFormats: [avc(136, 720, undefined)],
+    };
+
+    const result = await ensurePlayableStreamingData('vid-stub', page);
+
+    assert.equal(requests.length, 1);
+    assert.notEqual(result, page);
+    assert.equal(result.formats.length, 0);
+    assert.ok(
+      result.adaptiveFormats.some(
+        (format) =>
+          format.itag === 136 && format.url === 'https://example.test/136',
+      ),
+    );
+  });
 });
