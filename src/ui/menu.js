@@ -991,6 +991,7 @@ function bindWindowEvents() {
     const path = event.composedPath?.() ?? [];
     if (path.includes(host)) return;
     if (path.some((node) => node?.dataset?.ydLauncher === '1')) return;
+    if (path.some((node) => node?.dataset?.ydLauncherSurface === '1')) return;
     if (path.some((node) => node?.id === 'yd-toast-host')) return;
     closeMenu();
   };

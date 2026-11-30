@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.7] - 2026-11-30
+
+### Changed
+
+- The Shorts download button now matches the native action-rail items: a 48 px
+  tonal `SizeL` circle with the download icon and a visible label underneath,
+  built from YouTube's own spec-button markup and classes. It sits in the rail
+  like Like and Share instead of being a 40 px circle drawn by the script.
+- The label follows the interface language, and clicking it toggles the menu
+  exactly like clicking the circle (it is not treated as an outside click).
+
 ## [1.8.6] - 2026-11-30
 
 ### Changed

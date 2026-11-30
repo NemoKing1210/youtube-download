@@ -18,7 +18,10 @@ import {
   LAUNCHER_CLASS,
   LAUNCHER_HOST_CLASS,
   NATIVE_ACTION_BUTTON_CLASSES,
+  NATIVE_SHORTS_BUTTON_CLASSES,
+  NATIVE_SHORTS_ITEM_CLASSES,
   SEL,
+  SHORTS_HOST_CLASS,
   SHORTS_LAUNCHER_ID,
 } from '../core/constants.js';
 import { logInfo } from '../core/log.js';
@@ -31,6 +34,9 @@ import { closeMenu, isMenuOpen, toggleMenu } from './menu.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TOOLTIP_TAG = 'tp-yt-paper-tooltip';
+const SHORTS_FLOATING_CLASS = `${SHORTS_HOST_CLASS}--floating`;
+const SHORTS_LABEL_TEXT_CLASS =
+  'ytAttributedStringHost ytAttributedStringWhiteSpacePreWrap ytAttributedStringTextAlignmentCenter ytAttributedStringWordWrapping';
 
 let started = false;
 let positionFrame = 0;
@@ -60,6 +66,27 @@ function updateLabel(button, key) {
   }
 
   button.title = label;
+}
+
+/**
+ * Shorts show a visible label under the circle, like the native like / share
+ * buttons. The accessible name stays descriptive while the label is the short
+ * download verb shared with the watch button.
+ */
+function updateShortsLabel(button) {
+  if (!button) return;
+  button.setAttribute('aria-label', t('tooltip.shortsDownload'));
+  button.title = '';
+
+  const label = button
+    .closest(`.${SHORTS_HOST_CLASS}`)
+    ?.querySelector(SEL.shortsButtonLabel);
+  if (!label) return;
+
+  const text = t('tooltip.download');
+  const span = label.querySelector('span');
+  if (span) span.textContent = text;
+  else label.textContent = text;
 }
 
 function bindOpen(button, placement) {
@@ -171,13 +198,7 @@ function createTooltip() {
  * class set is accepted: a text pill's classes would size ours wrong.
  */
 function nativeActionClasses() {
-  const sample =
-    document.querySelector(
-      'ytd-watch-metadata ytd-download-button-renderer button',
-    ) ||
-    document.querySelector(
-      'ytd-watch-metadata #top-level-buttons-computed yt-button-view-model button',
-    );
+  const sample = document.querySelector(SEL.watchNativeIconButton);
   const names =
     typeof sample?.className === 'string'
       ? sample.className
@@ -187,6 +208,19 @@ function nativeActionClasses() {
   return names.includes('ytSpecButtonShapeNextIconButton')
     ? names
     : NATIVE_ACTION_BUTTON_CLASSES;
+}
+
+function nativeShortsClasses() {
+  const sample = document.querySelector(SEL.shortsNativeIconButton);
+  const names =
+    typeof sample?.className === 'string'
+      ? sample.className
+          .split(/\s+/)
+          .filter((name) => name && !name.startsWith('style-scope'))
+      : [];
+  return names.includes('ytSpecButtonShapeNextIconButton')
+    ? names
+    : NATIVE_SHORTS_BUTTON_CLASSES;
 }
 
 function removeActionClasses(button) {
@@ -200,6 +234,15 @@ function applyActionClasses(button) {
   const classes = nativeActionClasses();
   button.classList.add(...classes);
   button.dataset.ydNativeClasses = classes.join(' ');
+}
+
+function applyShortsClasses(button) {
+  const applied = button.dataset.ydShortsClasses;
+  if (applied) button.classList.remove(...applied.split(' '));
+
+  const classes = nativeShortsClasses();
+  button.classList.add(...classes);
+  button.dataset.ydShortsClasses = classes.join(' ');
 }
 
 /**
@@ -265,9 +308,35 @@ function createShortsButton() {
   button.type = 'button';
   button.id = SHORTS_LAUNCHER_ID;
   button.dataset.ydKind = 'shorts';
-  button.append(iconElement('downloadFilled'));
+  button.setAttribute('aria-disabled', 'false');
+  button.title = '';
+  ensureNativeChrome(button);
   bindOpen(button, 'left');
   return button;
+}
+
+/** The native action-rail item: a SizeL tonal button with a label below it. */
+function createShortsHost(button) {
+  const host = document.createElement('div');
+  host.className = `${SHORTS_HOST_CLASS} ${NATIVE_SHORTS_ITEM_CLASSES.join(' ')}`;
+  // Clicks on the label must not count as clicks outside the open menu.
+  host.dataset.ydLauncherSurface = '1';
+
+  const label = document.createElement('label');
+  label.className = 'ytSpecButtonShapeWithLabelHost';
+
+  const text = document.createElement('div');
+  text.className = 'ytSpecButtonShapeWithLabelLabel';
+  text.setAttribute('aria-hidden', 'false');
+
+  const span = document.createElement('span');
+  span.className = SHORTS_LABEL_TEXT_CLASS;
+  span.setAttribute('role', 'text');
+
+  text.append(span);
+  label.append(button, text);
+  host.append(label);
+  return host;
 }
 
 function watchControls() {
@@ -406,16 +475,17 @@ function ensureWatch() {
   return button;
 }
 
-function placeShortsButton(button, container) {
+function placeShortsButton(host, container) {
   const rect = container.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return;
 
-  const size = 44;
-  const left = clamp(rect.right - size - 16, 12, window.innerWidth - size - 12);
-  const top = clamp(rect.bottom - 148, 12, window.innerHeight - size - 12);
+  const width = 48;
+  const height = 78;
+  const left = clamp(rect.right - width - 16, 12, window.innerWidth - width - 12);
+  const top = clamp(rect.bottom - 148, 12, window.innerHeight - height - 12);
 
-  button.style.left = `${Math.round(left)}px`;
-  button.style.top = `${Math.round(top)}px`;
+  host.style.left = `${Math.round(left)}px`;
+  host.style.top = `${Math.round(top)}px`;
 }
 
 function ensureShorts() {
@@ -428,23 +498,37 @@ function ensureShorts() {
   if (!reel) return null;
 
   let button = document.getElementById(SHORTS_LAUNCHER_ID);
-  if (!button) button = createShortsButton();
+  if (button) {
+    // Upgrades a bare button mounted by an older script in place.
+    ensureNativeChrome(button);
+    button.classList.remove('yd-shorts-launcher--inline');
+    button.style.position = '';
+    button.style.left = '';
+    button.style.top = '';
+  } else {
+    button = createShortsButton();
+  }
+
+  let host = button.closest(`.${SHORTS_HOST_CLASS}`);
+  if (!host) host = createShortsHost(button);
+
+  applyShortsClasses(button);
 
   const actions = reel.querySelector(SEL.shortsActions);
 
   if (actions) {
-    button.classList.add('yd-shorts-launcher--inline');
-    button.style.left = '';
-    button.style.top = '';
-    if (button.parentElement !== actions) actions.append(button);
+    host.classList.remove(SHORTS_FLOATING_CLASS);
+    host.style.left = '';
+    host.style.top = '';
+    if (host.parentElement !== actions) actions.append(host);
   } else {
-    button.classList.remove('yd-shorts-launcher--inline');
+    host.classList.add(SHORTS_FLOATING_CLASS);
     const parent = document.body || document.documentElement;
-    if (parent && button.parentElement !== parent) parent.append(button);
-    placeShortsButton(button, reel);
+    if (parent && host.parentElement !== parent) parent.append(host);
+    placeShortsButton(host, reel);
   }
 
-  updateLabel(button, 'tooltip.shortsDownload');
+  updateShortsLabel(button);
   return button;
 }
 
@@ -469,8 +553,12 @@ function sync() {
   const shortsNode = document.getElementById(SHORTS_LAUNCHER_ID);
   if (shortsNode && shortsNode !== shortsButton) shortsNode.remove();
 
+  for (const node of document.querySelectorAll(`.${SHORTS_HOST_CLASS}`)) {
+    if (!shortsButton || !node.contains(shortsButton)) node.remove();
+  }
+
   if (watchButton) updateLabel(watchButton, 'tooltip.download');
-  if (shortsButton) updateLabel(shortsButton, 'tooltip.shortsDownload');
+  if (shortsButton) updateShortsLabel(shortsButton);
 }
 
 function scheduleSync() {
@@ -485,7 +573,7 @@ function updateLabels() {
   const watchButton = document.querySelector(`.${LAUNCHER_CLASS}[data-yd-kind='watch']`);
   const shortsButton = document.getElementById(SHORTS_LAUNCHER_ID);
   if (watchButton) updateLabel(watchButton, 'tooltip.download');
-  if (shortsButton) updateLabel(shortsButton, 'tooltip.shortsDownload');
+  if (shortsButton) updateShortsLabel(shortsButton);
 }
 
 /** Start injecting launchers. Returns a stop function. */
@@ -529,5 +617,6 @@ export function startLauncher() {
     for (const node of document.querySelectorAll(`.${LAUNCHER_CLASS}`)) node.remove();
     for (const node of document.querySelectorAll(`.${LAUNCHER_HOST_CLASS}`)) node.remove();
     document.getElementById(SHORTS_LAUNCHER_ID)?.remove();
+    for (const node of document.querySelectorAll(`.${SHORTS_HOST_CLASS}`)) node.remove();
   };
 }

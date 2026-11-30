@@ -3,7 +3,7 @@
  * All DOM selectors live here so a YouTube markup change is a one-file fix.
  */
 
-export const VERSION = '1.8.6';
+export const VERSION = '1.8.7';
 export const MAX_HEIGHT = 720;
 
 export const STORAGE_KEY = 'yd_settings_v1';
@@ -36,8 +36,13 @@ export const SEL = Object.freeze({
   videoInPlayer: '#movie_player video, #shorts-player video',
   videoAny: 'video',
   watchRightControls: '.ytp-right-controls',
+  watchNativeIconButton:
+    'ytd-watch-metadata ytd-download-button-renderer button, ytd-watch-metadata #top-level-buttons-computed yt-button-view-model button',
   shortsActiveReel: 'ytd-reel-video-renderer[is-active]',
   shortsActions: '#actions, .action-buttons, reel-action-bar-view-model',
+  shortsNativeIconButton:
+    'reel-action-bar-view-model like-button-view-model button, reel-action-bar-view-model button-view-model button',
+  shortsButtonLabel: '.ytSpecButtonShapeWithLabelLabel',
   shortsContainer: '#shorts-container, ytd-shorts',
 });
 
@@ -45,6 +50,7 @@ export const MENU_ID = 'yd-menu-host';
 export const LAUNCHER_CLASS = 'yd-launcher';
 export const LAUNCHER_HOST_CLASS = 'yd-launcher-host';
 export const SHORTS_LAUNCHER_ID = 'yd-shorts-launcher';
+export const SHORTS_HOST_CLASS = 'yd-shorts-launcher-host';
 
 /**
  * Classes of YouTube's standalone tonal icon button (the 40 px circle used by
@@ -56,6 +62,26 @@ export const NATIVE_ACTION_BUTTON_CLASSES = Object.freeze([
   'ytSpecButtonShapeNextTonal',
   'ytSpecButtonShapeNextMono',
   'ytSpecButtonShapeNextSizeM',
+  'ytSpecButtonShapeNextIconButton',
+  'ytSpecButtonShapeNextEnableBackdropFilterExperiment',
+  'ytSpecButtonShapeNextMainstageIconSize',
+  'ytSpecButtonShapeNextMainstagePadding',
+]);
+
+/**
+ * The Shorts action rail uses the larger SizeL variant with a text label under
+ * the circle. These are the recorder classes for that item and button.
+ */
+export const NATIVE_SHORTS_ITEM_CLASSES = Object.freeze([
+  'ytSpecButtonViewModelHost',
+  'ytwReelActionBarViewModelHostDesktopActionButton',
+]);
+
+export const NATIVE_SHORTS_BUTTON_CLASSES = Object.freeze([
+  'ytSpecButtonShapeNextHost',
+  'ytSpecButtonShapeNextTonal',
+  'ytSpecButtonShapeNextMono',
+  'ytSpecButtonShapeNextSizeL',
   'ytSpecButtonShapeNextIconButton',
   'ytSpecButtonShapeNextEnableBackdropFilterExperiment',
   'ytSpecButtonShapeNextMainstageIconSize',

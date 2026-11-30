@@ -114,45 +114,62 @@ export const launcherStyles = `
   .yd-launcher.yd-launcher--overlay:hover { background: rgba(0, 0, 0, 0.82); }
   .yd-launcher.yd-launcher--overlay:active { transform: scale(0.94); }
 
-  #yd-shorts-launcher {
+  /* Shorts action item: a native SizeL tonal button with a label underneath,
+     matching the like / comment / share / remix buttons in the rail. */
+  .yd-shorts-launcher-host {
+    display: flex;
+    flex: none;
+    align-items: center;
+    width: 48px;
+    padding: 0 0 8px;
+    box-sizing: content-box;
+  }
+  .yd-shorts-launcher-host > label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+  }
+  .yd-shorts-launcher-host .ytSpecButtonShapeWithLabelLabel {
+    margin: 4px -8px 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: #f1f1f1;
+    text-align: center;
+  }
+  #yd-shorts-launcher { cursor: pointer; }
+  .yd-shorts-launcher-host--floating {
     position: fixed;
     z-index: 2147482000;
+    margin: 0;
+  }
+
+  /* Fallback only, zero specificity: native SizeL tonal metrics. */
+  :where(#yd-shorts-launcher) {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
+    width: 48px;
+    height: 48px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 20px;
     border: 0;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.62);
-    color: #ffffff;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f1f1f1;
+    font-size: 18px;
+    line-height: 48px;
+    opacity: 1;
+    position: relative;
     cursor: pointer;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-    transition: background 0.12s ease, transform 0.12s ease;
   }
-  #yd-shorts-launcher:hover { background: rgba(0, 0, 0, 0.82); }
-  #yd-shorts-launcher:active { transform: scale(0.94); }
-  #yd-shorts-launcher:focus-visible {
-    outline: 2px solid #3ea6ff;
-    outline-offset: 2px;
-  }
-  #yd-shorts-launcher svg { width: 22px; height: 22px; display: block; }
-
-  #yd-shorts-launcher.yd-shorts-launcher--inline {
-    position: static;
-    width: 40px;
-    height: 40px;
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow: none;
-    margin: 6px 0;
-  }
-  #yd-shorts-launcher.yd-shorts-launcher--inline:hover {
-    background: rgba(255, 255, 255, 0.26);
-  }
+  :where(#yd-shorts-launcher:hover) { background: rgba(255, 255, 255, 0.2); }
+  :where(#yd-shorts-launcher:active) { background: rgba(255, 255, 255, 0.26); }
 
   @media (prefers-reduced-motion: reduce) {
-    #yd-shorts-launcher { transition: none; }
     .yd-launcher--overlay { transition: none; }
   }
 `;
