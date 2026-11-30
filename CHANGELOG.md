@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.5] - 2026-11-30
+
+### Changed
+
+- Merge rows in the quality menu no longer repeat the
+  “Video and audio will be merged in your browser” hint; the row label with
+  resolution, container and size is enough. The unused `video.mergeHint`
+  translation was removed from every dictionary, and the READMEs were updated.
+
 ## [1.10.4] - 2026-11-30
 
 ### Fixed

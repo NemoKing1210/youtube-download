@@ -86,12 +86,12 @@ automaticamente. Passos de lançamento para mantenedores:
 - **Quadro.** Pause o vídeo, abra o menu e escolha **Salvar quadro**. O botão de
   copiar ao lado coloca um PNG na área de transferência.
 - **Qualidade.** A lista mostra os formatos realmente disponíveis: resolução,
-  contêiner e tamanho. Uma linha de arquivo único baixa diretamente; uma linha
-  com a indicação *Vídeo e áudio serão unidos no seu navegador* é o par unido da
-  mesma altura. A linha de união só é oferecida quando essa altura não tem uma
-  versão de arquivo único reproduzível. Se o vídeo tiver vários idiomas de áudio,
-  a dica da linha os lista e o clique pergunta qual salvar; o arquivo progressivo
-  é então remuxado com a faixa escolhida.
+  contêiner e tamanho. Uma linha de arquivo único baixa diretamente; quando uma
+  altura só existe como faixas DASH separadas, uma linha de união as junta em um
+  MP4 no navegador e só é oferecida quando essa altura não tem uma versão de
+  arquivo único reproduzível. Se o vídeo tiver vários idiomas de áudio, a dica da
+  linha progressiva os lista e o clique pergunta qual salvar; o arquivo
+  progressivo é então remuxado com a faixa escolhida.
 - **Cancelar.** Durante um download, a linha mostra o progresso e um botão de
   cancelar. Fechar o menu não interrompe o download.
 

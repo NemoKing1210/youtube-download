@@ -25,7 +25,6 @@ export default {
   'thumbnail.tag': 'обложка {width}x{height}',
   'thumbnail.none': 'Обложка недоступна',
 
-  'video.mergeHint': 'Видео и звук будут склеены прямо в браузере',
   'video.chooseAudio': 'Звуковая дорожка',
   'video.audioOriginal': 'Оригинальный звук',
   'video.audioOption': 'Только звук (M4A)',

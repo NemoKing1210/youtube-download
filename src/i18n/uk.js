@@ -25,7 +25,6 @@ export default {
   'thumbnail.tag': 'обкладинка {width}x{height}',
   'thumbnail.none': 'Обкладинка недоступна',
 
-  'video.mergeHint': 'Відео й аудіо буде з’єднано у вашому браузері',
   'video.chooseAudio': 'Звукова доріжка',
   'video.audioOriginal': 'Оригінальний звук',
   'video.audioOption': 'Лише аудіо (M4A)',

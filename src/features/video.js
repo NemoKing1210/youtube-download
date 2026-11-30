@@ -412,7 +412,6 @@ function mergeItem(ctx, pair) {
       mimeType: 'video/mp4',
       contentLength: size || undefined,
     }),
-    hint: t('video.mergeHint'),
     toastKey: 'toast.videoSaved',
     // A video with dubs has several audio tracks; the menu asks which one to
     // merge before starting the download. One track keeps the row one click.

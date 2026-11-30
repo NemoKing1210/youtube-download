@@ -87,12 +87,12 @@ Passi di rilascio per i maintainer:
 - **Fotogramma.** Metti in pausa il video, apri il menu e scegli **Salva
   fotogramma**. Il pulsante di copia accanto mette un PNG negli appunti.
 - **Qualità.** L’elenco mostra i formati realmente disponibili: risoluzione,
-  contenitore e dimensione. Una riga a file singolo scarica direttamente; una
-  riga con l’indicazione *Video e audio verranno uniti nel browser* è la coppia
-  unita della stessa altezza. La riga di unione è offerta solo quando
-  quell’altezza non ha una versione a file singolo riproducibile. Se il video ha
-  più lingue audio, l’indicazione della riga le elenca e un clic chiede quale
-  salvare; il file progressivo viene quindi riunito con la traccia scelta.
+  contenitore e dimensione. Una riga a file singolo scarica direttamente; quando
+  un’altezza esiste solo come tracce DASH separate, una riga di unione le
+  riunisce in un MP4 nel browser e viene offerta solo se quell’altezza non ha una
+  versione a file singolo riproducibile. Se il video ha più lingue audio,
+  l’indicazione della riga progressiva le elenca e un clic chiede quale salvare;
+  il file progressivo viene quindi riunito con la traccia scelta.
 - **Annulla.** Durante un download la riga mostra il progresso e un pulsante di
   annullamento. Chiudere il menu non interrompe il download.
 

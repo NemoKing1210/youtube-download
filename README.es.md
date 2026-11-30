@@ -87,13 +87,12 @@ automáticamente. Pasos de publicación para mantenedores:
 - **Fotograma.** Pausa el vídeo, abre el menú y elige **Guardar fotograma**. El
   botón de copiar de al lado pone un PNG en el portapapeles.
 - **Calidad.** La lista muestra los formatos realmente disponibles: resolución,
-  contenedor y tamaño. Una fila de archivo único descarga directamente; una fila
-  con la indicación *El vídeo y el audio se unirán en tu navegador* es el par
-  unido de la misma altura. La fila de unión solo se ofrece cuando esa altura no
-  tiene una versión de archivo único reproducible. Si el vídeo tiene varios
-  idiomas de audio, la pista del texto de la fila los enumera y al hacer clic se
-  elige cuál guardar; el archivo progresivo se vuelve a unir con la pista
-  elegida.
+  contenedor y tamaño. Una fila de archivo único descarga directamente; cuando
+  una altura solo existe como pistas DASH separadas, una fila de unión las junta
+  en un MP4 dentro del navegador y solo se ofrece si esa altura no tiene una
+  versión de archivo único reproducible. Si el vídeo tiene varios idiomas de
+  audio, la indicación de la fila progresiva los enumera y al hacer clic se elige
+  cuál guardar; el archivo progresivo se vuelve a unir con la pista elegida.
 - **Cancelar.** Mientras se descarga, la fila muestra el progreso y un botón de
   cancelar. Cerrar el menú no interrumpe la descarga.
 

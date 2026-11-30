@@ -25,7 +25,6 @@ export default {
   'thumbnail.tag': 'miniatura {width}x{height}',
   'thumbnail.none': 'La miniatura non è disponibile',
 
-  'video.mergeHint': 'Video e audio verranno uniti nel browser',
   'video.chooseAudio': 'Traccia audio',
   'video.audioOriginal': 'Audio originale',
   'video.audioOption': 'Solo audio (M4A)',

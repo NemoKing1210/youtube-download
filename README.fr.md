@@ -93,12 +93,12 @@ automatiquement. Étapes de publication pour les mainteneurs :
   l’image**. Le bouton de copie à côté place un PNG dans le presse-papiers.
 - **Qualité.** La liste affiche les formats réellement disponibles : résolution,
   conteneur et taille. Une ligne de fichier unique se télécharge directement ;
-  une ligne avec l’indication *La vidéo et l’audio seront fusionnés dans votre
-  navigateur* est la paire fusionnée de la même hauteur. La ligne de fusion n’est
-  proposée que lorsque cette hauteur n’a pas de version jouable en fichier
-  unique. Si la vidéo a plusieurs langues audio, l’indication de la ligne les
-  énumère et un clic demande laquelle enregistrer ; le fichier progressif est
-  alors refusionné avec la piste choisie.
+  lorsqu’une hauteur n’existe qu’en pistes DASH séparées, une ligne de fusion les
+  réunit en un MP4 dans le navigateur et n’est proposée que si cette hauteur n’a
+  pas de version jouable en fichier unique. Si la vidéo a plusieurs langues
+  audio, l’indication de la ligne progressive les énumère et un clic demande
+  laquelle enregistrer ; le fichier progressif est alors refusionné avec la piste
+  choisie.
 - **Annuler.** Pendant un téléchargement, la ligne affiche la progression et un
   bouton d’annulation. Fermer le menu n’interrompt pas le téléchargement.
 

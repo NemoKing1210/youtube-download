@@ -85,12 +85,12 @@ maintainers: [docs/DEVELOPMENT.md § Releasing](docs/DEVELOPMENT.md#releasing).
 - **Frame.** Pause the video, open the menu and choose **Save frame**. The copy
   button next to it puts a PNG into the clipboard.
 - **Quality.** The list shows the formats that are actually available:
-  resolution, container and size. A single-file row downloads directly; a row
-  with the hint *Video and audio will be merged in your browser* is the merged
-  pair of the same height. The merge row is offered only when that height has no
-  playable single-file version. If the video carries several audio languages,
-  the row's hint names them and clicking it asks which one to save; a
-  progressive file is then remuxed with the chosen track.
+  resolution, container and size. A single-file row downloads directly; when a
+  height exists only as separate DASH tracks, a merge row joins them into one
+  MP4 in the browser and is offered only when that height has no playable
+  single-file version. If the video carries several audio languages, the
+  progressive row's hint names them and clicking a row asks which one to save;
+  a progressive file is then remuxed with the chosen track.
 - **Cancel.** While a download runs, the row shows progress and a cancel
   button. Closing the menu does not interrupt the download.
 

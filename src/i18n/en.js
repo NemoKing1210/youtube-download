@@ -25,7 +25,6 @@ export default {
   'thumbnail.tag': 'thumbnail {width}x{height}',
   'thumbnail.none': 'Thumbnail is not available',
 
-  'video.mergeHint': 'Video and audio will be merged in your browser',
   'video.chooseAudio': 'Audio track',
   'video.audioOriginal': 'Original audio',
   'video.audioOption': 'Audio only (M4A)',

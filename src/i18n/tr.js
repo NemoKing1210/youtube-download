@@ -25,7 +25,6 @@ export default {
   'thumbnail.tag': 'küçük resim {width}x{height}',
   'thumbnail.none': 'Küçük resim mevcut değil',
 
-  'video.mergeHint': 'Video ve ses tarayıcınızda birleştirilecek',
   'video.chooseAudio': 'Ses parçası',
   'video.audioOriginal': 'Orijinal ses',
   'video.audioOption': 'Yalnızca ses (M4A)',

@@ -85,12 +85,12 @@ günceller. Bakımcılar için sürüm adımları:
 - **Kare.** Videoyu duraklatın, menüyü açın ve **Kareyi kaydet** seçin. Yanındaki
   kopyalama düğmesi panoya bir PNG koyar.
 - **Kalite.** Liste gerçekten kullanılabilir biçimleri gösterir: çözünürlük,
-  kapsayıcı ve boyut. Tek dosyalı satır doğrudan indirir; *Video ve ses
-  tarayıcınızda birleştirilecek* ipucunu taşıyan satır aynı yükseklikteki
-  birleştirilmiş çifttir. Birleştirme satırı yalnızca o yükseklikte oynatılabilir
-  tek dosyalı sürüm yoksa sunulur. Video birden çok ses dili taşıyorsa satırın
-  ipucu bunları listeler ve tıklama hangisinin kaydedileceğini sorar; ilerlemeli
-  dosya seçilen parçayla yeniden birleştirilir.
+  kapsayıcı ve boyut. Tek dosyalı satır doğrudan indirir; bir yükseklik yalnızca
+  ayrı DASH parçaları olarak varsa birleştirme satırı bunları tarayıcıda tek bir
+  MP4'te birleştirir ve yalnızca o yükseklikte oynatılabilir tek dosyalı sürüm
+  yoksa sunulur. Video birden çok ses dili taşıyorsa ilerlemeli satırın ipucu
+  bunları listeler ve tıklama hangisinin kaydedileceğini sorar; ilerlemeli dosya
+  seçilen parçayla yeniden birleştirilir.
 - **İptal.** İndirme sürerken satır ilerlemeyi ve bir iptal düğmesini gösterir.
   Menüyü kapatmak indirmeyi kesmez.
 

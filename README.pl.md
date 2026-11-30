@@ -86,12 +86,12 @@ wydania dla opiekunów:
 - **Klatka.** Zatrzymaj wideo, otwórz menu i wybierz **Zapisz klatkę**. Przycisk
   kopiowania obok umieszcza PNG w schowku.
 - **Jakość.** Lista pokazuje formaty faktycznie dostępne: rozdzielczość, kontener
-  i rozmiar. Wiersz pojedynczego pliku pobiera bezpośrednio; wiersz z podpowiedzią
-  *Wideo i dźwięk zostaną połączone w przeglądarce* to połączona para tej samej
-  wysokości. Wiersz łączenia jest oferowany tylko wtedy, gdy ta wysokość nie ma
-  odtwarzalnej wersji w jednym pliku. Jeśli wideo ma kilka języków dźwięku,
-  podpowiedź wiersza je wymienia, a kliknięcie pyta, który zapisać; plik
-  progresywny jest wtedy ponownie łączony z wybraną ścieżką.
+  i rozmiar. Wiersz pojedynczego pliku pobiera bezpośrednio; gdy wysokość istnieje
+  tylko jako osobne ścieżki DASH, wiersz łączenia scala je w jeden MP4 w
+  przeglądarce i jest oferowany tylko wtedy, gdy ta wysokość nie ma odtwarzalnej
+  wersji w jednym pliku. Jeśli wideo ma kilka języków dźwięku, podpowiedź wiersza
+  progresywnego je wymienia, a kliknięcie pyta, który zapisać; plik progresywny
+  jest wtedy ponownie łączony z wybraną ścieżką.
 - **Anulowanie.** Podczas pobierania wiersz pokazuje postęp i przycisk
   anulowania. Zamknięcie menu nie przerywa pobierania.
 

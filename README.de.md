@@ -88,13 +88,13 @@ Veröffentlichungsschritte für Maintainer:
 - **Bild.** Pausiere das Video, öffne das Menü und wähle **Bild speichern**. Die
   Kopieren-Schaltfläche daneben legt ein PNG in die Zwischenablage.
 - **Qualität.** Die Liste zeigt die tatsächlich verfügbaren Formate: Auflösung,
-  Container und Größe. Eine Einzeldatei-Zeile lädt direkt herunter; eine Zeile
-  mit dem Hinweis *Video und Audio werden im Browser zusammengeführt* ist das
-  zusammengeführte Paar derselben Höhe. Die Zusammenführungszeile wird nur
-  angeboten, wenn es für diese Höhe keine abspielbare Einzeldatei gibt. Hat das
-  Video mehrere Audiosprachen, nennt der Hinweis der Zeile sie, und ein Klick
-  fragt, welche gespeichert werden soll; eine progressive Datei wird dabei mit
-  der gewählten Spur neu zusammengeführt.
+  Container und Größe. Eine Einzeldatei-Zeile lädt direkt herunter; gibt es eine
+  Höhe nur als getrennte DASH-Spuren, führt eine Zusammenführungszeile sie im
+  Browser zu einer MP4 zusammen, und zwar nur dann, wenn es für diese Höhe keine
+  abspielbare Einzeldatei gibt. Hat das Video mehrere Audiosprachen, nennt der
+  Hinweis der progressiven Zeile sie, und ein Klick fragt, welche gespeichert
+  werden soll; eine progressive Datei wird dabei mit der gewählten Spur neu
+  zusammengeführt.
 - **Abbrechen.** Während eines Downloads zeigt die Zeile Fortschritt und eine
   Abbrechen-Schaltfläche. Das Schließen des Menüs unterbricht den Download nicht.
 

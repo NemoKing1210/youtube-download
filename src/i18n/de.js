@@ -25,7 +25,6 @@ export default {
   'thumbnail.tag': 'Vorschaubild {width}x{height}',
   'thumbnail.none': 'Vorschaubild ist nicht verfügbar',
 
-  'video.mergeHint': 'Video und Audio werden im Browser zusammengeführt',
   'video.chooseAudio': 'Tonspur',
   'video.audioOriginal': 'Originalton',
   'video.audioOption': 'Nur Audio (M4A)',

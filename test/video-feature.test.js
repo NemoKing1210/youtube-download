@@ -94,13 +94,13 @@ test('a progressive 720p stream hides the merge option', () => {
   );
 });
 
-test('adaptive-only 720p produces a merge option with an explanation', () => {
+test('adaptive-only 720p produces a merge option without a hint', () => {
   const items = video.buildItems(withStreaming([progressive360], [adaptiveVideo720, adaptiveAudio]));
   const merge = items.find((item) => item.id === 'video.merge.720');
 
   assert.ok(merge);
   assert.equal(merge.disabled, false);
-  assert.match(merge.hint, /merged in your browser/);
+  assert.equal(merge.hint, undefined);
   assert.equal(merge.toastKey, 'toast.videoSaved');
 });
 
