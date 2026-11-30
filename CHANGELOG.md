@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-30
+
+### Added
+
+- Interface translations for eight more languages: German, Spanish, French,
+  Italian, Polish, Portuguese (Brazil), Turkish and Ukrainian. Every dictionary
+  covers the full key set, and `npm run check:i18n` now compares all locales with
+  English (missing, extra and empty values).
+- The README is translated into all eight new languages
+  (`README.de.md`, `README.es.md`, `README.fr.md`, `README.it.md`,
+  `README.pl.md`, `README.pt-BR.md`, `README.tr.md`, `README.uk.md`), with a
+  language switcher on every README.
+- A custom language dropdown in Settings: a globe and the current language in
+  its own name, a checkmark on the selected row, an animated popup, and
+  keyboard support (arrows, `Home`/`End`, `Escape` closes only the list, `Tab`
+  returns to the trigger). With **Auto**, the trigger also shows the language it
+  resolved to.
+
+### Changed
+
+- Automatic language detection now takes the first supported language from
+  `navigator.languages` (`de-AT` → German, `pt-BR` → Portuguese, `es-419` →
+  Spanish) instead of falling back to English for everything except `ru*`.
+- Language metadata lives in `src/i18n/languages.js`; settings validation and
+  auto-detection read the same list.
+
 ## [1.4.2] - 2026-11-30
 
 ### Fixed

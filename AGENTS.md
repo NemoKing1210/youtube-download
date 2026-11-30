@@ -8,7 +8,7 @@
 
 Документация:
 
-- `README.md` — английский README для пользователей, `README.ru.md` — его русский перевод; менять только парой.
+- `README.md` — английский README для пользователей; `README.ru.md`, `README.de.md`, `README.es.md`, `README.fr.md`, `README.it.md`, `README.pl.md`, `README.pt-BR.md`, `README.tr.md`, `README.uk.md` — переводы. Любое изменение README вносить во весь комплект и обновлять переключатель языков в шапке.
 - `docs/ARCHITECTURE.md` — устройство модулей (русский).
 - `docs/DEVELOPMENT.md` — сборка, локальная проверка, отладка, чек-лист и выпуск (английский).
 - `CONTRIBUTING.md` — правила и процесс pull request (английский).

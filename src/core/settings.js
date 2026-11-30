@@ -5,6 +5,7 @@
 
 import { STORAGE_KEY } from './constants.js';
 import { storage } from './storage.js';
+import { SUPPORTED_LOCALES } from '../i18n/languages.js';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   language: 'auto',
@@ -13,7 +14,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fileNameTemplate: '{title} [{quality}]',
 });
 
-const LANGUAGES = new Set(['auto', 'en', 'ru']);
+const LANGUAGES = new Set(['auto', ...SUPPORTED_LOCALES]);
 const IMAGE_FORMATS = new Set(['png', 'jpeg']);
 
 /** Pure: always returns a complete, valid settings object. */

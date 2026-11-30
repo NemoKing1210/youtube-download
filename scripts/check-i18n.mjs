@@ -1,22 +1,41 @@
 import en from '../src/i18n/en.js';
+import de from '../src/i18n/de.js';
+import es from '../src/i18n/es.js';
+import fr from '../src/i18n/fr.js';
+import it from '../src/i18n/it.js';
+import pl from '../src/i18n/pl.js';
+import pt from '../src/i18n/pt.js';
 import ru from '../src/i18n/ru.js';
+import tr from '../src/i18n/tr.js';
+import uk from '../src/i18n/uk.js';
+import { LANGUAGES, SUPPORTED_LOCALES } from '../src/i18n/languages.js';
+
+const dictionaries = { de, en, es, fr, it, pl, pt, ru, tr, uk };
 
 const enKeys = Object.keys(en).sort();
-const ruKeys = Object.keys(ru).sort();
+const problems = [];
 
-const missingInRu = enKeys.filter((key) => !(key in ru));
-const missingInEn = ruKeys.filter((key) => !(key in en));
-const empty = [...enKeys, ...ruKeys].filter((key) => {
-  const inEn = key in en ? String(en[key]).trim() === '' : false;
-  const inRu = key in ru ? String(ru[key]).trim() === '' : false;
-  return inEn || inRu;
-});
+const metadata = LANGUAGES.map((entry) => entry.code);
+if (metadata.slice().sort().join() !== [...SUPPORTED_LOCALES].sort().join()) {
+  problems.push('language metadata and SUPPORTED_LOCALES disagree');
+}
 
-const problems = [
-  ...missingInRu.map((key) => `missing in ru: ${key}`),
-  ...missingInEn.map((key) => `missing in en: ${key}`),
-  ...[...new Set(empty)].map((key) => `empty translation: ${key}`),
-];
+for (const code of SUPPORTED_LOCALES) {
+  const dictionary = dictionaries[code];
+  if (!dictionary) {
+    problems.push(`missing dictionary: ${code}`);
+    continue;
+  }
+
+  const keys = Object.keys(dictionary).sort();
+  const missing = enKeys.filter((key) => !(key in dictionary));
+  const extra = keys.filter((key) => !(key in en));
+  const empty = keys.filter((key) => String(dictionary[key]).trim() === '');
+
+  problems.push(...missing.map((key) => `${code}: missing key ${key}`));
+  problems.push(...extra.map((key) => `${code}: unknown key ${key}`));
+  problems.push(...empty.map((key) => `${code}: empty translation ${key}`));
+}
 
 if (problems.length > 0) {
   console.error('i18n check failed:');
@@ -24,4 +43,7 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-console.log(`i18n OK: ${enKeys.length} keys in en, ${ruKeys.length} keys in ru`);
+console.log(
+  `i18n OK: ${enKeys.length} keys across ${SUPPORTED_LOCALES.length} languages ` +
+    `(${SUPPORTED_LOCALES.join(', ')})`,
+);

@@ -84,8 +84,12 @@ menu, the settings view, the download pipeline or the toast. All checks are on
       rings are visible, and the launcher reports `aria-expanded`.
 - [ ] The light and dark themes both look native (surface, dividers, hover,
       focus, accent), and `prefers-reduced-motion` removes the animations.
-- [ ] The interface language switches between RU and EN without a reload; the
+- [ ] The interface language switches without a reload between all available
+      languages (check German, Spanish and Ukrainian as well as RU/EN); the
       launcher's tooltip and `aria-label` follow too.
+- [ ] The language dropdown opens with a click, lists Auto plus 10 languages in
+      their own names, marks the current one with a check, closes on `Escape`
+      or an outside click, and arrow keys move inside the list.
 
 ### Frame and thumbnail
 

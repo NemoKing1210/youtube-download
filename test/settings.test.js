@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/core/settings.js';
+import { SUPPORTED_LOCALES } from '../src/i18n/languages.js';
 
 test('normalizeSettings drops unknown keys and replaces invalid values', () => {
   const result = normalizeSettings({
-    language: 'de',
+    language: 'sv',
     imageFormat: 'gif',
     jpegQuality: 2,
     fileNameTemplate: '   ',
@@ -38,6 +39,13 @@ test('normalizeSettings keeps valid values', () => {
       fileNameTemplate: '{title}',
     },
   );
+});
+
+test('normalizeSettings keeps every supported language', () => {
+  for (const language of SUPPORTED_LOCALES) {
+    assert.equal(normalizeSettings({ language }).language, language);
+  }
+  assert.equal(normalizeSettings({ language: 'auto' }).language, 'auto');
 });
 
 test('normalizeSettings tolerates non-object input', () => {

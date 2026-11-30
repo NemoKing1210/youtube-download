@@ -1,11 +1,11 @@
 # YouTube Download
 
-[English](README.md) · **Русский**
+[English](README.md) · **Русский** · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · [Português (Brasil)](README.pt-BR.md) · [Türkçe](README.tr.md) · [Українська](README.uk.md)
 
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.2-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Юзерскрипт, который добавляет на YouTube одну аккуратную кнопку скачивания. Из
 одного меню можно сохранить текущий кадр видео, обложку, видео до 720p или
@@ -19,7 +19,7 @@
   нужное качество есть только отдельными дорожками DASH, скрипт скачивает видео
   и звук и склеивает их в MP4 прямо в браузере.
 - **Только звук** — M4A.
-- **Настройки** — язык (авто / English / Русский), формат кадра, сброс и
+- **Настройки** — язык интерфейса (авто и 10 языков), формат кадра, сброс и
   «Скопировать логи» для диагностики.
 - Светлая и тёмная тема в стиле YouTube, анимации открытия и закрытия,
   клавиатурная навигация, отмена загрузки, понятные коды ошибок.
@@ -28,7 +28,7 @@
 куда-либо, кроме запросов к YouTube и `googlevideo.com`, без которых не
 обойтись самой загрузке.
 
-> **Статус:** `1.4.2`, первая публичная линейка версий. Поддерживается
+> **Статус:** `1.5.0`, первая публичная линейка версий. Поддерживается
 > десктопный плеер; дальнейшие улучшения запланированы. `@updateURL` /
 > `@downloadURL` скрипта указывают на `main`, поэтому ссылка на установку ниже
 > всегда ведёт на самую свежую сборку.
@@ -187,11 +187,13 @@ SABR-заглушки. Скрипт ведёт себя так же, как пл
 
 | Настройка | Значения | По умолчанию |
 | --- | --- | --- |
-| Язык | Авто / English / Русский | Авто (язык браузера) |
+| Язык | Авто / English / Русский / Deutsch / Español / Français / Italiano / Polski / Português (Brasil) / Türkçe / Українська | Авто (язык браузера) |
 | Формат кадра | PNG (без потерь) / JPEG (меньше) | PNG |
 
-- **Авто** следует языку браузера (`ru*` → русский, остальное → английский);
-  язык, для которого пока нет словаря, тоже откатывается на английский.
+- **Авто** берёт первый поддерживаемый язык из предпочтений браузера
+  (`de-AT` → немецкий, `pt-BR` → португальский, `es-419` → испанский);
+  неподдерживаемый язык откатывается на английский. Язык выбирается в
+  выпадающем списке, где каждый язык подписан собственным названием.
 - Изменение применяется сразу и сохраняется в `localStorage` под ключом
   `yd_settings_v1`; подтверждать ничего не нужно.
 - **Сбросить настройки** возвращает оба значения к значениям по умолчанию.
@@ -243,7 +245,7 @@ SABR-заглушки. Скрипт ведёт себя так же, как пл
 npm install
 npm run dev            # Vite + горячая перезагрузка юзерскрипта
 npm test               # unit- и интеграционные тесты (node:test)
-npm run check:i18n     # паритет ключей en/ru
+npm run check:i18n     # все словари совпадают с английскими ключами
 npm run check:version  # версия в constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES совпадает с установленными пакетами
 npm run build          # dist/ + копия в корень репозитория

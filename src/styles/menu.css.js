@@ -21,6 +21,7 @@ export const menuStyles = `
     --yd-success: #2ba640;
     --yd-danger: #c00;
     --yd-shadow: 0 24px 48px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.1);
+    --yd-pop-shadow: 0 12px 28px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
     --yd-ease: cubic-bezier(0.05, 0.7, 0.1, 1);
     --yd-ease-out: cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -45,6 +46,7 @@ export const menuStyles = `
     --yd-success: #3ba55d;
     --yd-danger: #ff6b6b;
     --yd-shadow: 0 24px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --yd-pop-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
     color-scheme: dark;
   }
 
@@ -406,6 +408,120 @@ export const menuStyles = `
     background: var(--yd-text);
     color: var(--yd-surface);
   }
+
+  .select { position: relative; }
+  .select-trigger {
+    width: 100%;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px 0 14px;
+    border: 1px solid var(--yd-border);
+    border-radius: 10px;
+    background: var(--yd-surface);
+    color: var(--yd-text);
+    font: 500 14px/20px Roboto, Arial, sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .select-trigger:hover { background: var(--yd-hover); }
+  .select-trigger:active { background: var(--yd-press); }
+  .select.is-open .select-trigger {
+    border-color: var(--yd-accent);
+    box-shadow: 0 0 0 3px var(--yd-accent-soft);
+  }
+  .select-icon {
+    flex: none;
+    display: inline-flex;
+    color: var(--yd-muted);
+  }
+  .select-icon svg { width: 20px; height: 20px; }
+  .select-value {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .select-chevron {
+    flex: none;
+    display: inline-flex;
+    color: var(--yd-muted);
+    transition: transform 160ms var(--yd-ease);
+  }
+  .select-chevron svg { width: 20px; height: 20px; }
+  .select.is-open .select-chevron { transform: rotate(180deg); }
+
+  .select-menu {
+    margin-top: 6px;
+    max-height: 264px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    border: 1px solid var(--yd-border);
+    border-radius: 10px;
+    background: var(--yd-surface);
+    box-shadow: var(--yd-pop-shadow);
+    animation: yd-select-in 140ms var(--yd-ease) both;
+    scrollbar-width: thin;
+    scrollbar-color: var(--yd-border) transparent;
+  }
+  .select-menu::-webkit-scrollbar { width: 8px; }
+  .select-menu::-webkit-scrollbar-thumb {
+    background: var(--yd-border);
+    border-radius: 8px;
+  }
+  .select-menu::-webkit-scrollbar-track { background: transparent; }
+
+  .select-option {
+    width: 100%;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--yd-text);
+    font: 400 14px/20px Roboto, Arial, sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .select-option:hover { background: var(--yd-hover); }
+  .select-option:active { background: var(--yd-press); }
+  .select-option[aria-selected='true'] {
+    background: var(--yd-accent-soft);
+    color: var(--yd-accent);
+    font-weight: 500;
+  }
+  .select-option-label {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .select-check {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    color: var(--yd-accent);
+  }
+  .select-check svg { width: 18px; height: 18px; }
+
+  @keyframes yd-select-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.99); }
+    to { opacity: 1; transform: none; }
+  }
+
   .reset-btn {
     width: 100%;
     height: 36px;
@@ -427,6 +543,8 @@ export const menuStyles = `
   .item-main:focus-visible,
   .item-side:focus-visible,
   .seg-btn:focus-visible,
+  .select-trigger:focus-visible,
+  .select-option:focus-visible,
   .foot-btn:focus-visible,
   .reset-btn:focus-visible,
   .state-retry:focus-visible {
@@ -441,6 +559,8 @@ export const menuStyles = `
     .section,
     .item.is-running { animation: none; }
     .progress-fill { transition: none; }
+    .select-menu { animation: none; }
+    .select-chevron { transition: none; }
     .state .spin { animation-duration: 2s; }
   }
 `;

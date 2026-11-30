@@ -1,11 +1,11 @@
 # YouTube Download
 
-**English** · [Русский](README.ru.md)
+**English** · [Русский](README.ru.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · [Português (Brasil)](README.pt-BR.md) · [Türkçe](README.tr.md) · [Українська](README.uk.md)
 
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.2-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 A userscript that adds one tidy download button to YouTube. A single menu saves
 the current video frame, the thumbnail, the video (up to 720p) or its audio
@@ -20,8 +20,8 @@ track — on regular videos, live streams and Shorts alike.
   video and audio and merges them into an MP4 in the browser.
 - **Audio only** — the audio track as M4A, or WebM when YouTube serves the
   audio only as WebM.
-- **Settings** — language (auto / English / Русский), frame format, reset, and
-  **Copy logs** for diagnostics.
+- **Settings** — interface language (auto plus 10 languages), frame format,
+  reset, and **Copy logs** for diagnostics.
 - Light and dark themes matching YouTube, opening and closing animations,
   keyboard navigation, cancellable downloads and readable error codes.
 
@@ -29,7 +29,7 @@ Everything runs locally in the browser: no servers, no analytics, no data sent
 anywhere except the requests to YouTube and `googlevideo.com` the download
 itself needs.
 
-> **Status:** `1.4.2`, the first public version line. The desktop player is
+> **Status:** `1.5.0`, the first public version line. The desktop player is
 > supported; more improvements are planned. The script's `@updateURL` /
 > `@downloadURL` point at `main`, so the raw install URL below is always the
 > newest build.
@@ -193,11 +193,13 @@ Open the menu and choose **Settings** in its footer.
 
 | Setting | Values | Default |
 | --- | --- | --- |
-| Language | Auto / English / Русский | Auto (browser language) |
+| Language | Auto / English / Русский / Deutsch / Español / Français / Italiano / Polski / Português (Brasil) / Türkçe / Українська | Auto (browser language) |
 | Frame format | PNG (lossless) / JPEG (smaller) | PNG |
 
-- **Auto** follows the browser language (`ru*` → Russian, everything else →
-  English); a language that has no dictionary yet also falls back to English.
+- **Auto** follows the browser's preferred languages and uses the first one with
+  a dictionary (`de-AT` → German, `pt-BR` → Portuguese, `es-419` → Spanish); an
+  unsupported language falls back to English. The language picker is a dropdown
+  that shows every language in its own name.
 - Changing a setting applies immediately and is saved to `localStorage` under
   `yd_settings_v1`; there is nothing to confirm.
 - **Reset to defaults** asks nothing and restores both settings.
@@ -248,7 +250,7 @@ Remove the key with `localStorage.removeItem('yd_debug')`.
 npm install
 npm run dev            # Vite + hot reload for the userscript
 npm test               # unit and integration tests (node:test)
-npm run check:i18n     # en/ru key parity
+npm run check:i18n     # every dictionary matches the English keys
 npm run check:version  # version in constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES matches installed packages
 npm run build          # dist/ + a copy in the repository root

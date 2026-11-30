@@ -15,7 +15,12 @@ import {
   resetSettings,
   updateSettings,
 } from '../core/settings.js';
-import { configureLocale, t } from '../i18n/index.js';
+import {
+  configureLocale,
+  currentLocale,
+  t,
+} from '../i18n/index.js';
+import { LANGUAGES, languageName } from '../i18n/languages.js';
 import { ERR, MENU_ID, VERSION } from '../core/constants.js';
 import { getLogText, logError, logInfo } from '../core/log.js';
 import { copyText } from '../core/download.js';
@@ -43,6 +48,7 @@ let sections = [];
 let loading = true;
 let view = 'menu';
 let running = null;
+let languageMenuOpen = false;
 
 let loadController = null;
 let loadToken = 0;
@@ -55,6 +61,7 @@ let themeObserver = null;
 
 let onDocPointerDown = null;
 let onKeyDown = null;
+let onRootClick = null;
 let onViewportChange = null;
 
 /* ------------------------------------------------------------------ helpers */
@@ -467,17 +474,7 @@ function renderSettings() {
   const wrapper = el('div', 'settings');
 
   wrapper.append(
-    renderSettingGroup(
-      t('settings.language'),
-      [
-        { value: 'auto', label: t('settings.languageAuto') },
-        { value: 'en', label: 'English' },
-        { value: 'ru', label: 'Русский' },
-      ],
-      getSettings().language,
-      (value) => applySetting('language', value),
-      'settings.language',
-    ),
+    renderLanguageSetting(),
     renderSettingGroup(
       t('settings.imageFormat'),
       [
@@ -495,6 +492,7 @@ function renderSettings() {
   reset.dataset.nav = 'settings.reset';
   reset.textContent = t('settings.reset');
   reset.addEventListener('click', () => {
+    languageMenuOpen = false;
     resetSettings();
     logInfo('settings reset');
     showToast(t('settings.saved'), { type: 'info', timeout: 1500 });
@@ -519,6 +517,152 @@ function renderSettings() {
   wrapper.append(copyLogs);
 
   return wrapper;
+}
+
+function languageOptions() {
+  return [
+    { value: 'auto', label: t('settings.languageAuto'), lang: null },
+    ...LANGUAGES.map(({ code, native }) => ({
+      value: code,
+      label: native,
+      lang: code,
+    })),
+  ];
+}
+
+function languageLabel(value) {
+  if (value === 'auto') {
+    return `${t('settings.languageAuto')} · ${languageName(currentLocale())}`;
+  }
+  return languageName(value);
+}
+
+function renderLanguageSetting() {
+  const group = el('div', 'set-group');
+
+  const label = el('div', 'set-label');
+  label.textContent = t('settings.language');
+  group.append(label);
+
+  const current = getSettings().language;
+  const select = el('div', 'select');
+  if (languageMenuOpen) select.classList.add('is-open');
+
+  const name = languageLabel(current);
+  const trigger = el('button', 'select-trigger');
+  trigger.type = 'button';
+  trigger.dataset.nav = 'settings.language';
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', String(languageMenuOpen));
+  trigger.setAttribute('aria-label', `${t('settings.language')}: ${name}`);
+  trigger.title = name;
+
+  const globe = el('span', 'select-icon');
+  globe.append(iconElement('globe'));
+
+  const value = el('span', 'select-value');
+  value.textContent = name;
+  if (current !== 'auto') value.lang = current;
+
+  const chevron = el('span', 'select-chevron');
+  chevron.append(iconElement('chevron'));
+
+  trigger.append(globe, value, chevron);
+  trigger.addEventListener('click', toggleLanguageMenu);
+  select.append(trigger);
+
+  if (languageMenuOpen) {
+    const list = el('div', 'select-menu');
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', t('settings.language'));
+
+    for (const option of languageOptions()) {
+      list.append(renderLanguageOption(option, current));
+    }
+
+    select.append(list);
+  }
+
+  group.append(select);
+  return group;
+}
+
+function renderLanguageOption(option, current) {
+  const selected = option.value === current;
+
+  const button = el('button', 'select-option');
+  button.type = 'button';
+  button.dataset.nav = `settings.language.${option.value}`;
+  button.setAttribute('role', 'option');
+  button.setAttribute('aria-selected', String(selected));
+  if (option.lang) button.lang = option.lang;
+
+  const label = el('span', 'select-option-label');
+  label.textContent = option.label;
+  button.append(label);
+
+  if (selected) {
+    const check = el('span', 'select-check');
+    check.append(iconElement('check'));
+    button.append(check);
+  }
+
+  button.addEventListener('click', () => pickLanguage(option.value));
+  return button;
+}
+
+function toggleLanguageMenu() {
+  languageMenuOpen = !languageMenuOpen;
+  render();
+  focusNav(
+    languageMenuOpen
+      ? `settings.language.${getSettings().language}`
+      : 'settings.language',
+  );
+}
+
+function closeLanguageMenu() {
+  if (!languageMenuOpen) return;
+  languageMenuOpen = false;
+  render();
+}
+
+function pickLanguage(value) {
+  languageMenuOpen = false;
+  if (getSettings().language === value) render();
+  else applySetting('language', value);
+  focusNav('settings.language');
+}
+
+function languageOptionNavs() {
+  if (!root) return [];
+  return [...root.querySelectorAll('[data-nav^="settings.language."]')];
+}
+
+function handleLanguageKeys(event) {
+  const options = languageOptionNavs();
+  if (options.length === 0) return false;
+
+  if (event.key === 'Tab') {
+    closeLanguageMenu();
+    focusNav('settings.language');
+    // Fall through to the generic navigation handler, which moves from the
+    // trigger to the next (or previous) control.
+    return false;
+  }
+
+  const index = options.indexOf(root.activeElement);
+  let next;
+
+  if (event.key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % options.length;
+  else if (event.key === 'ArrowUp') next = index <= 0 ? options.length - 1 : index - 1;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = options.length - 1;
+  else return false;
+
+  event.preventDefault();
+  options[next].focus();
+  return true;
 }
 
 function renderSettingGroup(labelText, options, current, onPick, navPrefix) {
@@ -742,12 +886,14 @@ function schedulePosition() {
 
 function showSettingsView() {
   view = 'settings';
+  languageMenuOpen = false;
   render();
   focusNav('settings.back');
 }
 
 function showMenuView() {
   view = 'menu';
+  languageMenuOpen = false;
   render();
   focusFirst({ force: true });
 }
@@ -770,10 +916,15 @@ function bindWindowEvents() {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (view === 'settings') showMenuView();
+      if (languageMenuOpen) {
+        closeLanguageMenu();
+        focusNav('settings.language');
+      } else if (view === 'settings') showMenuView();
       else closeMenu();
       return;
     }
+
+    if (languageMenuOpen && handleLanguageKeys(event)) return;
 
     const keys = ['Tab', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
     if (!keys.includes(event.key)) return;
@@ -798,8 +949,17 @@ function bindWindowEvents() {
 
   onViewportChange = schedulePosition;
 
+  onRootClick = (event) => {
+    if (!languageMenuOpen) return;
+    const path = event.composedPath?.() ?? [];
+    if (path.some((node) => node?.classList?.contains('select'))) return;
+    languageMenuOpen = false;
+    render();
+  };
+
   document.addEventListener('pointerdown', onDocPointerDown, true);
   root.addEventListener('keydown', onKeyDown, true);
+  root.addEventListener('click', onRootClick);
   window.addEventListener('resize', onViewportChange);
   window.addEventListener('scroll', onViewportChange, true);
 }
@@ -812,6 +972,10 @@ function unbindWindowEvents() {
   if (root && onKeyDown) {
     root.removeEventListener('keydown', onKeyDown, true);
     onKeyDown = null;
+  }
+  if (root && onRootClick) {
+    root.removeEventListener('click', onRootClick);
+    onRootClick = null;
   }
   if (onViewportChange) {
     window.removeEventListener('resize', onViewportChange);
@@ -847,6 +1011,7 @@ function openInternal(anchor, { placement: preferred = 'above' } = {}) {
   anchorEl = anchor || document.activeElement;
   placement = preferred;
   view = 'menu';
+  languageMenuOpen = false;
   running = null;
   sections = [];
   loading = true;
@@ -951,6 +1116,7 @@ export function closeMenu({ restoreFocus = true } = {}) {
   sections = [];
   loading = true;
   view = 'menu';
+  languageMenuOpen = false;
   running = null;
   lastFocus = null;
 
