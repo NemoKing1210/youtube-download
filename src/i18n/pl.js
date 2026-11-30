@@ -21,6 +21,7 @@ export default {
   'frame.tag': 'klatka {time}',
 
   'thumbnail.save': 'Zapisz miniaturę',
+  'thumbnail.copyHint': 'Skopiuj miniaturę do schowka',
   'thumbnail.tag': 'miniatura {width}x{height}',
   'thumbnail.none': 'Miniatura jest niedostępna',
 
@@ -44,8 +45,8 @@ export default {
   'settings.language': 'Język',
   'settings.languageAuto': 'Automatycznie',
   'settings.imageFormat': 'Format klatki',
-  'settings.png': 'PNG (bezstratny)',
-  'settings.jpeg': 'JPEG (mniejszy)',
+  'settings.png': 'PNG',
+  'settings.jpeg': 'JPEG',
   'settings.saved': 'Ustawienia zapisane',
   'settings.reset': 'Przywróć domyślne',
   'settings.copyLogs': 'Kopiuj dziennik',
@@ -53,6 +54,7 @@ export default {
   'toast.frameSaved': 'Klatka zapisana',
   'toast.frameCopied': 'Klatka skopiowana do schowka',
   'toast.thumbSaved': 'Miniatura zapisana',
+  'toast.thumbCopied': 'Miniatura skopiowana do schowka',
   'toast.videoSaved': 'Wideo zapisane',
   'toast.audioSaved': 'Dźwięk zapisany',
   'toast.cancelled': 'Pobieranie anulowane',

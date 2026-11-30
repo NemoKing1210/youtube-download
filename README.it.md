@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Un userscript che aggiunge a YouTube un unico pulsante di download ben integrato.
 Un solo menu salva il fotogramma corrente, la miniatura, il video (fino a 720p) o
@@ -14,7 +14,8 @@ la traccia audio — su video normali, dirette e Shorts.
 - **Fotogramma corrente** — esattamente il fotogramma in pausa, salvato come PNG
   o JPEG, con un pulsante **Copia negli appunti** a un clic accanto.
 - **Miniatura** — la variante più grande nota alla risposta del player, con le
-  dimensioni abituali di `i.ytimg.com` come riserva.
+  dimensioni abituali di `i.ytimg.com` come riserva e lo stesso pulsante **Copia
+  negli appunti** a un clic del fotogramma.
 - **Video** — i flussi progressivi (di solito 360p) vengono salvati direttamente;
   quando la qualità desiderata esiste solo come tracce DASH separate, lo script
   scarica video e audio e li unisce in un MP4 nel browser.
@@ -29,7 +30,7 @@ Tutto gira localmente nel browser: nessun server, nessuna analisi e nessun dato
 inviato altrove, tranne le richieste a YouTube e `googlevideo.com` necessarie al
 download stesso.
 
-> **Stato:** `1.5.0`, la prima linea di versioni pubbliche. È supportato il
+> **Stato:** `1.5.3`, la prima linea di versioni pubbliche. È supportato il
 > player desktop; sono previsti altri miglioramenti. `@updateURL` /
 > `@downloadURL` dello script puntano a `main`, quindi l’URL di installazione
 > diretto qui sotto porta sempre alla build più recente.
@@ -113,7 +114,8 @@ ha qualcosa da offrire:
 - **Miniatura** — la miniatura più grande indicata nella risposta del player; se
   la risposta non è disponibile, lo script prova i nomi abituali
   `maxresdefault`, `sddefault`, `hqdefault`, `mqdefault` e `default` in
-  quest’ordine e tiene la prima che si carica.
+  quest’ordine e tiene la prima che si carica. Il pulsante **Copia** accanto mette
+  l’immagine negli appunti come PNG, convertendo il JPEG servito da YouTube.
 - **Video** — ogni formato progressivo fino a 720p, più opzioni di unione per
   altezze che esistono solo come tracce DASH. Ogni riga indica la propria
   risoluzione, il contenitore e la dimensione.
@@ -200,7 +202,7 @@ Apri il menu e scegli **Impostazioni** nel suo piè di pagina.
 | Impostazione | Valori | Predefinito |
 | --- | --- | --- |
 | Lingua | Automatica / English / Русский / Deutsch / Español / Français / Italiano / Polski / Português (Brasil) / Türkçe / Українська | Automatica (lingua del browser) |
-| Formato fotogramma | PNG (senza perdita) / JPEG (più piccolo) | PNG |
+| Formato fotogramma | PNG / JPEG | PNG |
 
 - **Automatica** segue le lingue preferite del browser e usa la prima con un
   dizionario (`de-AT` → tedesco, `pt-BR` → portoghese, `es-419` → spagnolo); una

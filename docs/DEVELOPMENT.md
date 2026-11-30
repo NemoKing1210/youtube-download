@@ -100,6 +100,9 @@ menu, the settings view, the download pipeline or the toast. All checks are on
 - [ ] The frame file name contains the frame time and the video title.
 - [ ] **Save thumbnail** saves the largest available variant and the menu shows
       its pixel size when the player response knows it.
+- [ ] The thumbnail row's copy button puts the thumbnail on the clipboard as a
+      real image, shows the thumbnail-copied toast, and is disabled together
+      with the row when the thumbnail is unavailable.
 
 ### Video and audio
 

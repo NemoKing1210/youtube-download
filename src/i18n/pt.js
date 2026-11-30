@@ -21,6 +21,7 @@ export default {
   'frame.tag': 'quadro {time}',
 
   'thumbnail.save': 'Salvar miniatura',
+  'thumbnail.copyHint': 'Copiar miniatura para a área de transferência',
   'thumbnail.tag': 'miniatura {width}x{height}',
   'thumbnail.none': 'A miniatura não está disponível',
 
@@ -44,8 +45,8 @@ export default {
   'settings.language': 'Idioma',
   'settings.languageAuto': 'Automático',
   'settings.imageFormat': 'Formato do quadro',
-  'settings.png': 'PNG (sem perdas)',
-  'settings.jpeg': 'JPEG (menor)',
+  'settings.png': 'PNG',
+  'settings.jpeg': 'JPEG',
   'settings.saved': 'Configurações salvas',
   'settings.reset': 'Restaurar padrões',
   'settings.copyLogs': 'Copiar registros',
@@ -53,6 +54,7 @@ export default {
   'toast.frameSaved': 'Quadro salvo',
   'toast.frameCopied': 'Quadro copiado para a área de transferência',
   'toast.thumbSaved': 'Miniatura salva',
+  'toast.thumbCopied': 'Miniatura copiada para a área de transferência',
   'toast.videoSaved': 'Vídeo salvo',
   'toast.audioSaved': 'Áudio salvo',
   'toast.cancelled': 'Download cancelado',

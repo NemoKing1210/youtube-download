@@ -21,6 +21,7 @@ export default {
   'frame.tag': 'fotograma {time}',
 
   'thumbnail.save': 'Guardar miniatura',
+  'thumbnail.copyHint': 'Copiar miniatura al portapapeles',
   'thumbnail.tag': 'miniatura {width}x{height}',
   'thumbnail.none': 'La miniatura no está disponible',
 
@@ -44,8 +45,8 @@ export default {
   'settings.language': 'Idioma',
   'settings.languageAuto': 'Automático',
   'settings.imageFormat': 'Formato del fotograma',
-  'settings.png': 'PNG (sin pérdida)',
-  'settings.jpeg': 'JPEG (más pequeño)',
+  'settings.png': 'PNG',
+  'settings.jpeg': 'JPEG',
   'settings.saved': 'Ajustes guardados',
   'settings.reset': 'Restablecer ajustes',
   'settings.copyLogs': 'Copiar registros',
@@ -53,6 +54,7 @@ export default {
   'toast.frameSaved': 'Fotograma guardado',
   'toast.frameCopied': 'Fotograma copiado al portapapeles',
   'toast.thumbSaved': 'Miniatura guardada',
+  'toast.thumbCopied': 'Miniatura copiada al portapapeles',
   'toast.videoSaved': 'Vídeo guardado',
   'toast.audioSaved': 'Audio guardado',
   'toast.cancelled': 'Descarga cancelada',

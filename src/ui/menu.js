@@ -235,6 +235,7 @@ function render() {
   if (body && scrollTop) body.scrollTop = scrollTop;
 
   if (focused) focusNav(focused);
+  positionLanguageMenu();
   schedulePosition();
 }
 
@@ -874,11 +875,48 @@ function positionMenu() {
   host.style.top = `${Math.round(clamp(top, VIEWPORT_MARGIN, maxTop))}px`;
 }
 
+/**
+ * The language list is a fixed popup: it must not change the menu's height and
+ * must escape the scrollable menu body. Position it from the trigger's viewport
+ * rect every time the menu or the viewport moves.
+ */
+function positionLanguageMenu() {
+  if (!root) return;
+
+  const trigger = root.querySelector('.select-trigger');
+  const list = root.querySelector('.select-menu');
+  if (!trigger || !list) return;
+
+  const anchor = trigger.getBoundingClientRect();
+  const width = Math.max(trigger.offsetWidth || 0, 180);
+  const roomBelow = window.innerHeight - anchor.bottom - VIEWPORT_MARGIN;
+  const roomAbove = anchor.top - VIEWPORT_MARGIN;
+  const placeBelow = roomBelow >= 160 || roomBelow >= roomAbove;
+  const room = placeBelow ? roomBelow : roomAbove;
+  const maxHeight = Math.max(72, Math.min(264, room - 6));
+
+  const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN);
+  const left = clamp(anchor.left, VIEWPORT_MARGIN, maxLeft);
+
+  list.style.width = `${Math.round(width)}px`;
+  list.style.left = `${Math.round(left)}px`;
+  list.style.maxHeight = `${Math.floor(maxHeight)}px`;
+
+  if (placeBelow) {
+    list.style.top = `${Math.round(anchor.bottom + 6)}px`;
+    list.style.bottom = 'auto';
+  } else {
+    list.style.top = 'auto';
+    list.style.bottom = `${Math.round(window.innerHeight - anchor.top + 6)}px`;
+  }
+}
+
 function schedulePosition() {
   if (positionFrame) return;
   positionFrame = requestAnimationFrame(() => {
     positionFrame = 0;
     positionMenu();
+    positionLanguageMenu();
   });
 }
 

@@ -21,6 +21,7 @@ export default {
   'frame.tag': 'kare {time}',
 
   'thumbnail.save': 'Küçük resmi kaydet',
+  'thumbnail.copyHint': 'Küçük resmi panoya kopyala',
   'thumbnail.tag': 'küçük resim {width}x{height}',
   'thumbnail.none': 'Küçük resim mevcut değil',
 
@@ -44,8 +45,8 @@ export default {
   'settings.language': 'Dil',
   'settings.languageAuto': 'Otomatik',
   'settings.imageFormat': 'Kare formatı',
-  'settings.png': 'PNG (kayıpsız)',
-  'settings.jpeg': 'JPEG (daha küçük)',
+  'settings.png': 'PNG',
+  'settings.jpeg': 'JPEG',
   'settings.saved': 'Ayarlar kaydedildi',
   'settings.reset': 'Varsayılanlara sıfırla',
   'settings.copyLogs': 'Günlükleri kopyala',
@@ -53,6 +54,7 @@ export default {
   'toast.frameSaved': 'Kare kaydedildi',
   'toast.frameCopied': 'Kare panoya kopyalandı',
   'toast.thumbSaved': 'Küçük resim kaydedildi',
+  'toast.thumbCopied': 'Küçük resim panoya kopyalandı',
   'toast.videoSaved': 'Video kaydedildi',
   'toast.audioSaved': 'Ses kaydedildi',
   'toast.cancelled': 'İndirme iptal edildi',

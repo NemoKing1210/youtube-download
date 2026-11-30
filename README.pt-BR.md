@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Um userscript que adiciona ao YouTube um único botão de download bem integrado.
 Um só menu salva o quadro atual, a miniatura, o vídeo (até 720p) ou a faixa de
@@ -14,7 +14,8 @@ Um só menu salva o quadro atual, a miniatura, o vídeo (até 720p) ou a faixa d
 - **Quadro atual** — exatamente o quadro pausado, salvo como PNG ou JPEG, com um
   botão **Copiar para a área de transferência** de um clique ao lado.
 - **Miniatura** — a maior variante conhecida pela resposta do player, com os
-  tamanhos usuais do `i.ytimg.com` como alternativa.
+  tamanhos usuais do `i.ytimg.com` como alternativa e o mesmo botão **Copiar para
+  a área de transferência** de um clique do quadro.
 - **Vídeo** — streams progressivos (geralmente 360p) são salvos diretamente;
   quando a qualidade desejada só existe como faixas DASH separadas, o script
   baixa vídeo e áudio e os une em um MP4 no navegador.
@@ -29,7 +30,7 @@ Tudo roda localmente no navegador: sem servidores, sem análises e sem envio de
 dados para lugar nenhum, exceto as requisições ao YouTube e ao `googlevideo.com`
 de que o próprio download precisa.
 
-> **Status:** `1.5.0`, a primeira linha de versões públicas. O player de desktop
+> **Status:** `1.5.3`, a primeira linha de versões públicas. O player de desktop
 > é suportado; mais melhorias estão planejadas. Os `@updateURL` / `@downloadURL`
 > do script apontam para `main`, então a URL de instalação direta abaixo sempre
 > leva à compilação mais recente.
@@ -112,7 +113,8 @@ a oferecer:
 - **Miniatura** — a maior miniatura listada na resposta do player; quando a
   resposta não está disponível, o script tenta os nomes usuais `maxresdefault`,
   `sddefault`, `hqdefault`, `mqdefault` e `default` nessa ordem e fica com a
-  primeira que carregar.
+  primeira que carregar. O botão **Copiar** ao lado coloca a imagem na área de
+  transferência como PNG, convertendo o JPEG servido pelo YouTube.
 - **Vídeo** — todos os formatos progressivos até 720p, mais opções de união para
   alturas que existem apenas como faixas DASH. Cada linha informa sua própria
   resolução, contêiner e tamanho.
@@ -199,7 +201,7 @@ Abra o menu e escolha **Configurações** no rodapé.
 | Configuração | Valores | Padrão |
 | --- | --- | --- |
 | Idioma | Automático / English / Русский / Deutsch / Español / Français / Italiano / Polski / Português (Brasil) / Türkçe / Українська | Automático (idioma do navegador) |
-| Formato do quadro | PNG (sem perdas) / JPEG (menor) | PNG |
+| Formato do quadro | PNG / JPEG | PNG |
 
 - **Automático** segue os idiomas preferidos do navegador e usa o primeiro com
   dicionário (`de-AT` → alemão, `pt-BR` → português, `es-419` → espanhol); um

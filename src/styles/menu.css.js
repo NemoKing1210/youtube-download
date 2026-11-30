@@ -458,7 +458,11 @@ export const menuStyles = `
   .select.is-open .select-chevron { transform: rotate(180deg); }
 
   .select-menu {
-    margin-top: 6px;
+    position: fixed;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    width: 100%;
     max-height: 264px;
     overflow-y: auto;
     overscroll-behavior: contain;

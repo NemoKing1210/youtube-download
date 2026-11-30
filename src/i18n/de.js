@@ -21,6 +21,7 @@ export default {
   'frame.tag': 'Bild {time}',
 
   'thumbnail.save': 'Vorschaubild speichern',
+  'thumbnail.copyHint': 'Vorschaubild in die Zwischenablage kopieren',
   'thumbnail.tag': 'Vorschaubild {width}x{height}',
   'thumbnail.none': 'Vorschaubild ist nicht verfügbar',
 
@@ -44,8 +45,8 @@ export default {
   'settings.language': 'Sprache',
   'settings.languageAuto': 'Automatisch',
   'settings.imageFormat': 'Bildformat',
-  'settings.png': 'PNG (verlustfrei)',
-  'settings.jpeg': 'JPEG (kleiner)',
+  'settings.png': 'PNG',
+  'settings.jpeg': 'JPEG',
   'settings.saved': 'Einstellungen gespeichert',
   'settings.reset': 'Auf Standard zurücksetzen',
   'settings.copyLogs': 'Protokolle kopieren',
@@ -53,6 +54,7 @@ export default {
   'toast.frameSaved': 'Bild gespeichert',
   'toast.frameCopied': 'Bild in die Zwischenablage kopiert',
   'toast.thumbSaved': 'Vorschaubild gespeichert',
+  'toast.thumbCopied': 'Vorschaubild in die Zwischenablage kopiert',
   'toast.videoSaved': 'Video gespeichert',
   'toast.audioSaved': 'Audio gespeichert',
   'toast.cancelled': 'Download abgebrochen',

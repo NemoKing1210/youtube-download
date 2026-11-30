@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-11-30
+
+### Added
+
+- A **Copy** action next to **Save thumbnail**, matching the frame group: it
+  downloads the largest available thumbnail and puts it on the clipboard as PNG,
+  converting the JPEG YouTube serves. The action is disabled together with the
+  save row and reports its own toast.
+
+## [1.5.2] - 2026-11-30
+
+### Changed
+
+- The frame format options are labelled simply **PNG** and **JPEG**; the
+  explanatory text in parentheses was removed.
+
+## [1.5.1] - 2026-11-30
+
+### Fixed
+
+- The language dropdown no longer stretches the menu. It is a fixed-position
+  popup anchored to the trigger now, opening above when there is no room below,
+  so the menu keeps its height while the list still scrolls and stays inside the
+  viewport.
+
 ## [1.5.0] - 2026-11-30
 
 ### Added
@@ -296,5 +321,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streams with `signatureCipher` are unsupported and disabled in the menu.
 - Merging supports H.264/AAC in MP4 only.
 
-[Unreleased]: https://github.com/NemoKing1210/youtube-download/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/NemoKing1210/youtube-download/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.3
+[1.5.2]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.2
+[1.5.1]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.1
+[1.5.0]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.0
 [1.4.2]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.4.2

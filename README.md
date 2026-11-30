@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 A userscript that adds one tidy download button to YouTube. A single menu saves
 the current video frame, the thumbnail, the video (up to 720p) or its audio
@@ -14,7 +14,8 @@ track — on regular videos, live streams and Shorts alike.
 - **Current frame** — exactly the paused frame, saved as PNG or JPEG, with a
   one-click **copy to clipboard** button next to it.
 - **Thumbnail** — the largest variant the player response knows, with the
-  well-known `i.ytimg.com` sizes as fallbacks.
+  well-known `i.ytimg.com` sizes as fallbacks, and the same one-click **copy to
+  clipboard** action as the frame.
 - **Video** — progressive streams (usually 360p) are saved directly; when the
   wanted quality is only shipped as separate DASH tracks, the script downloads
   video and audio and merges them into an MP4 in the browser.
@@ -29,7 +30,7 @@ Everything runs locally in the browser: no servers, no analytics, no data sent
 anywhere except the requests to YouTube and `googlevideo.com` the download
 itself needs.
 
-> **Status:** `1.5.0`, the first public version line. The desktop player is
+> **Status:** `1.5.3`, the first public version line. The desktop player is
 > supported; more improvements are planned. The script's `@updateURL` /
 > `@downloadURL` point at `main`, so the raw install URL below is always the
 > newest build.
@@ -111,7 +112,8 @@ something to offer:
 - **Thumbnail** — the largest thumbnail listed in the player response; when the
   response is unavailable, the script tries the usual `maxresdefault`,
   `sddefault`, `hqdefault`, `mqdefault` and `default` names in that order and
-  keeps the first that loads.
+  keeps the first that loads. The **Copy** button beside it puts the image on
+  the clipboard as PNG, converting the JPEG YouTube serves.
 - **Video** — every progressive format up to 720p, plus merge options for
   heights that exist only as DASH tracks. Each row states its own resolution,
   container and size.
@@ -194,7 +196,7 @@ Open the menu and choose **Settings** in its footer.
 | Setting | Values | Default |
 | --- | --- | --- |
 | Language | Auto / English / Русский / Deutsch / Español / Français / Italiano / Polski / Português (Brasil) / Türkçe / Українська | Auto (browser language) |
-| Frame format | PNG (lossless) / JPEG (smaller) | PNG |
+| Frame format | PNG / JPEG | PNG |
 
 - **Auto** follows the browser's preferred languages and uses the first one with
   a dictionary (`de-AT` → German, `pt-BR` → Portuguese, `es-419` → Spanish); an

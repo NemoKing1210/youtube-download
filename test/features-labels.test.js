@@ -76,6 +76,22 @@ test('thumbnail uses the largest response thumbnail and shows its size', () => {
   assert.equal(item.toastKey, 'toast.thumbSaved');
 });
 
+test('thumbnail exposes a copy action like the frame group', () => {
+  const [item] = thumbnail.buildItems(ctx);
+  assert.equal(item.secondary.id, 'thumbnail.copy');
+  assert.equal(item.secondary.kind, 'copy');
+  assert.equal(item.secondary.icon, 'copy');
+  assert.equal(item.secondary.toastKey, 'toast.thumbCopied');
+  assert.match(item.secondary.label, /thumbnail/i);
+  assert.equal(item.secondary.disabled, false);
+});
+
+test('thumbnail copy is disabled together with the save action', () => {
+  const [item] = thumbnail.buildItems({ ...ctx, videoId: null, response: null });
+  assert.equal(item.secondary.disabled, true);
+  assert.ok(item.secondary.disabledReason);
+});
+
 test('thumbnail falls back to known URL candidates without a response', () => {
   const { urls } = thumbnailUrlsFor({ videoId: 'dQw4w9WgXcQ' });
   assert.equal(urls[0], 'https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg');

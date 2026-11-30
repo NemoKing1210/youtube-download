@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Юзерскрипт, который добавляет на YouTube одну аккуратную кнопку скачивания. Из
 одного меню можно сохранить текущий кадр видео, обложку, видео до 720p или
@@ -14,7 +14,8 @@
 - **Текущий кадр** — именно тот, на котором стоит пауза; сохраняется в PNG или
   JPEG, а рядом есть кнопка «скопировать в буфер обмена».
 - **Обложка** — самый большой вариант, известный данным плеера, с запасными
-  размерами `i.ytimg.com`.
+  размерами `i.ytimg.com` и той же кнопкой «скопировать в буфер обмена», что у
+  кадра.
 - **Видео** — прогрессивные потоки (обычно 360p) скачиваются напрямую; если
   нужное качество есть только отдельными дорожками DASH, скрипт скачивает видео
   и звук и склеивает их в MP4 прямо в браузере.
@@ -28,7 +29,7 @@
 куда-либо, кроме запросов к YouTube и `googlevideo.com`, без которых не
 обойтись самой загрузке.
 
-> **Статус:** `1.5.0`, первая публичная линейка версий. Поддерживается
+> **Статус:** `1.5.3`, первая публичная линейка версий. Поддерживается
 > десктопный плеер; дальнейшие улучшения запланированы. `@updateURL` /
 > `@downloadURL` скрипта указывают на `main`, поэтому ссылка на установку ниже
 > всегда ведёт на самую свежую сборку.
@@ -107,7 +108,9 @@ https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-dow
   менеджеров.
 - **Обложка** — самая большая обложка из данных плеера; если данных нет, скрипт
   по очереди пробует `maxresdefault`, `sddefault`, `hqdefault`, `mqdefault` и
-  `default` и берёт первый загрузившийся вариант.
+  `default` и берёт первый загрузившийся вариант. Кнопка **Копировать** рядом
+  кладёт изображение в буфер обмена как PNG, преобразуя JPEG, который отдаёт
+  YouTube.
 - **Видео** — все прогрессивные форматы до 720p и склейка для высот, которые
   есть только дорожками DASH. В каждой строке — разрешение, контейнер и размер.
 - **Только звук** — звуковая дорожка в M4A или WebM, если YouTube отдаёт звук
@@ -188,7 +191,7 @@ SABR-заглушки. Скрипт ведёт себя так же, как пл
 | Настройка | Значения | По умолчанию |
 | --- | --- | --- |
 | Язык | Авто / English / Русский / Deutsch / Español / Français / Italiano / Polski / Português (Brasil) / Türkçe / Українська | Авто (язык браузера) |
-| Формат кадра | PNG (без потерь) / JPEG (меньше) | PNG |
+| Формат кадра | PNG / JPEG | PNG |
 
 - **Авто** берёт первый поддерживаемый язык из предпочтений браузера
   (`de-AT` → немецкий, `pt-BR` → португальский, `es-419` → испанский);

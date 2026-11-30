@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Userscript, który dodaje do YouTube jeden schludny przycisk pobierania. Jedno
 menu zapisuje bieżącą klatkę wideo, miniaturę, wideo (do 720p) lub jego ścieżkę
@@ -14,7 +14,8 @@ dźwiękową — zarówno w zwykłych filmach, jak i transmisjach na żywo oraz 
 - **Bieżąca klatka** — dokładnie zatrzymana klatka, zapisana jako PNG lub JPEG, z
   przyciskiem **Kopiuj do schowka** obok.
 - **Miniatura** — największy wariant znany z odpowiedzi odtwarzacza, z typowymi
-  rozmiarami `i.ytimg.com` jako rezerwą.
+  rozmiarami `i.ytimg.com` jako rezerwą i tym samym przyciskiem **Kopiuj do
+  schowka** co klatka.
 - **Wideo** — strumienie progresywne (zwykle 360p) są zapisywane bezpośrednio;
   gdy wybrana jakość istnieje tylko jako osobne ścieżki DASH, skrypt pobiera
   wideo i dźwięk i łączy je w MP4 w przeglądarce.
@@ -29,7 +30,7 @@ Wszystko działa lokalnie w przeglądarce: bez serwerów, analityki i wysyłania
 danych gdziekolwiek poza zapytania do YouTube i `googlevideo.com`, których
 potrzebuje samo pobieranie.
 
-> **Stan:** `1.5.0`, pierwsza publiczna linia wersji. Obsługiwany jest odtwarzacz
+> **Stan:** `1.5.3`, pierwsza publiczna linia wersji. Obsługiwany jest odtwarzacz
 > desktopowy; planowane są dalsze ulepszenia. `@updateURL` / `@downloadURL`
 > skryptu wskazują na `main`, więc surowy adres instalacji poniżej zawsze
 > prowadzi do najnowszej kompilacji.
@@ -111,7 +112,8 @@ wtedy, gdy ma coś do zaoferowania:
 - **Miniatura** — największa miniatura wymieniona w odpowiedzi odtwarzacza; gdy
   odpowiedź jest niedostępna, skrypt próbuje zwykłych nazw `maxresdefault`,
   `sddefault`, `hqdefault`, `mqdefault` i `default` w tej kolejności i zachowuje
-  pierwszą, która się wczyta.
+  pierwszą, która się wczyta. Przycisk **Kopiuj** obok umieszcza obraz w schowku
+  jako PNG, konwertując JPEG przesyłany przez YouTube.
 - **Wideo** — każdy format progresywny do 720p oraz opcje łączenia dla wysokości
   istniejących tylko jako ścieżki DASH. Każdy wiersz podaje własną
   rozdzielczość, kontener i rozmiar.
@@ -194,7 +196,7 @@ Otwórz menu i wybierz **Ustawienia** w jego stopce.
 | Ustawienie | Wartości | Domyślnie |
 | --- | --- | --- |
 | Język | Automatycznie / English / Русский / Deutsch / Español / Français / Italiano / Polski / Português (Brasil) / Türkçe / Українська | Automatycznie (język przeglądarki) |
-| Format klatki | PNG (bezstratny) / JPEG (mniejszy) | PNG |
+| Format klatki | PNG / JPEG | PNG |
 
 - **Automatycznie** podąża za preferowanymi językami przeglądarki i używa
   pierwszego z słownikiem (`de-AT` → niemiecki, `pt-BR` → portugalski, `es-419`

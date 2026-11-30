@@ -6,7 +6,7 @@
 import { ERR } from '../core/constants.js';
 import { logInfo, makeError, urlInfo } from '../core/log.js';
 import { fetchArrayBuffer } from '../core/http.js';
-import { saveArrayBuffer } from '../core/download.js';
+import { copyImageBlob, saveArrayBuffer } from '../core/download.js';
 import { t } from '../i18n/index.js';
 import { buildFileName } from '../utils/format.js';
 import { pickThumbnail, thumbnailCandidates } from '../utils/formats.js';
@@ -41,6 +41,32 @@ export default {
       ? t('thumbnail.tag', { width: size.width, height: size.height })
       : t('thumbnail.save');
 
+    const fetchThumbnail = async (api) => {
+      if (urls.length === 0) throw makeError(ERR.FORMATS);
+
+      let lastError = null;
+      for (const url of urls) {
+        try {
+          api?.onProgress?.(0.05, 'status.downloading');
+          const buffer = await fetchArrayBuffer(url, {
+            signal: api?.signal,
+            onProgress: (ratio) =>
+              api?.onProgress?.(0.05 + ratio * 0.9, 'status.downloading'),
+          });
+          logInfo('thumbnail fetched', {
+            url: urlInfo(url),
+            bytes: buffer.byteLength,
+            size: hint ?? null,
+          });
+          return buffer;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+
+      throw makeError(ERR.NETWORK, lastError);
+    };
+
     return [
       {
         id: 'thumbnail.save',
@@ -53,36 +79,32 @@ export default {
         disabledReason,
 
         async run(api) {
-          if (urls.length === 0) throw makeError(ERR.FORMATS);
+          const buffer = await fetchThumbnail(api);
+          const name = buildFileName(
+            ctx.settings?.fileNameTemplate,
+            { title: ctx.title, quality: tag },
+            'jpg',
+          );
+          saveArrayBuffer(buffer, 'image/jpeg', name);
+          api?.onProgress?.(1, 'status.done');
+        },
 
-          let lastError = null;
-          for (const url of urls) {
-            try {
-              api?.onProgress?.(0.05, 'status.downloading');
-              const buffer = await fetchArrayBuffer(url, {
-                signal: api?.signal,
-                onProgress: (ratio) =>
-                  api?.onProgress?.(0.05 + ratio * 0.9, 'status.downloading'),
-              });
-              logInfo('thumbnail fetched', {
-                url: urlInfo(url),
-                bytes: buffer.byteLength,
-                size: hint ?? null,
-              });
-              const name = buildFileName(
-                ctx.settings?.fileNameTemplate,
-                { title: ctx.title, quality: tag },
-                'jpg',
-              );
-              saveArrayBuffer(buffer, 'image/jpeg', name);
-              api?.onProgress?.(1, 'status.done');
-              return;
-            } catch (error) {
-              lastError = error;
-            }
-          }
+        secondary: {
+          id: 'thumbnail.copy',
+          kind: 'copy',
+          icon: 'copy',
+          label: t('thumbnail.copyHint'),
+          toastKey: 'toast.thumbCopied',
+          disabled,
+          disabledReason,
 
-          throw makeError(ERR.NETWORK, lastError);
+          async run(api) {
+            const buffer = await fetchThumbnail(api);
+            // The clipboard API only accepts PNG reliably; the converter
+            // handles the JPEG the thumbnail service returns.
+            await copyImageBlob(new Blob([buffer], { type: 'image/jpeg' }));
+            api?.onProgress?.(1, 'status.done');
+          },
         },
       },
     ];

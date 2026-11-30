@@ -21,6 +21,7 @@ export default {
   'frame.tag': 'кадр {time}',
 
   'thumbnail.save': 'Зберегти обкладинку',
+  'thumbnail.copyHint': 'Скопіювати обкладинку до буфера обміну',
   'thumbnail.tag': 'обкладинка {width}x{height}',
   'thumbnail.none': 'Обкладинка недоступна',
 
@@ -44,8 +45,8 @@ export default {
   'settings.language': 'Мова',
   'settings.languageAuto': 'Авто',
   'settings.imageFormat': 'Формат кадру',
-  'settings.png': 'PNG (без втрат)',
-  'settings.jpeg': 'JPEG (менший розмір)',
+  'settings.png': 'PNG',
+  'settings.jpeg': 'JPEG',
   'settings.saved': 'Налаштування збережено',
   'settings.reset': 'Скинути налаштування',
   'settings.copyLogs': 'Скопіювати логи',
@@ -53,6 +54,7 @@ export default {
   'toast.frameSaved': 'Кадр збережено',
   'toast.frameCopied': 'Кадр скопійовано до буфера обміну',
   'toast.thumbSaved': 'Обкладинку збережено',
+  'toast.thumbCopied': 'Обкладинку скопійовано до буфера обміну',
   'toast.videoSaved': 'Відео збережено',
   'toast.audioSaved': 'Аудіо збережено',
   'toast.cancelled': 'Завантаження скасовано',
