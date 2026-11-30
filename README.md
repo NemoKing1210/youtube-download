@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 A userscript that adds one tidy download button to YouTube. A single menu saves
 the current video frame, the thumbnail, the video (up to 720p) or its audio
@@ -18,7 +18,8 @@ track — on regular videos, live streams and Shorts alike.
   clipboard** action as the frame.
 - **Video** — progressive streams (usually 360p) are saved directly; when the
   wanted quality is only shipped as separate DASH tracks, the script downloads
-  video and audio and merges them into an MP4 in the browser.
+  video and audio and merges them into an MP4 in the browser, asking which audio
+  track to use when the video has several.
 - **Audio only** — the audio track as M4A, or WebM when YouTube serves the
   audio only as WebM.
 - **Settings** — interface language (auto plus 10 languages), frame format,
@@ -30,7 +31,7 @@ Everything runs locally in the browser: no servers, no analytics, no data sent
 anywhere except the requests to YouTube and `googlevideo.com` the download
 itself needs.
 
-> **Status:** `1.5.3`, the first public version line. The desktop player is
+> **Status:** `1.6.0`, the first public version line. The desktop player is
 > supported; more improvements are planned. The script's `@updateURL` /
 > `@downloadURL` point at `main`, so the raw install URL below is always the
 > newest build.
@@ -116,7 +117,9 @@ something to offer:
   the clipboard as PNG, converting the JPEG YouTube serves.
 - **Video** — every progressive format up to 720p, plus merge options for
   heights that exist only as DASH tracks. Each row states its own resolution,
-  container and size.
+  container and size. If the video has several audio tracks, the merge row
+  lists them before downloading, with your interface language first and the
+  default track next.
 - **Audio** — the best `audio/mp4` (AAC) track as M4A.
 
 Options that cannot work are still shown, disabled, with a one-line reason —

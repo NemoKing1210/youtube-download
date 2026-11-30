@@ -49,6 +49,7 @@ let loading = true;
 let view = 'menu';
 let running = null;
 let languageMenuOpen = false;
+let chooser = null;
 
 let loadController = null;
 let loadToken = 0;
@@ -144,6 +145,12 @@ function statusText() {
   return t(running.phaseKey, { percent: percentOf(running.progress) });
 }
 
+function viewTitle() {
+  if (view === 'settings') return t('menu.settings');
+  if (view === 'chooser') return chooser?.title || t('menu.title');
+  return t('menu.title');
+}
+
 /* ------------------------------------------------------------------- models */
 
 /** Build the section model for the current context. */
@@ -224,10 +231,7 @@ function render() {
   const focused = root.activeElement?.dataset?.nav ?? null;
   const scrollTop = menuEl.querySelector('.menu-body')?.scrollTop ?? 0;
   menuEl.replaceChildren(renderHead(), renderBody(), renderFoot());
-  menuEl.setAttribute(
-    'aria-label',
-    view === 'settings' ? t('menu.settings') : t('menu.title'),
-  );
+  menuEl.setAttribute('aria-label', viewTitle());
 
   // A re-render must not jump a scrolled list back to the top (for example
   // when the clicked quality row turns into the progress row).
@@ -242,11 +246,11 @@ function render() {
 function renderHead() {
   const head = el('div', 'menu-head');
 
-  if (view === 'settings') {
+  if (view !== 'menu') {
     const back = el('button', 'icon-btn');
     back.type = 'button';
     back.append(iconElement('back'));
-    back.dataset.nav = 'settings.back';
+    back.dataset.nav = 'menu.back';
     back.title = t('menu.back');
     back.setAttribute('aria-label', t('menu.back'));
     back.addEventListener('click', showMenuView);
@@ -255,7 +259,7 @@ function renderHead() {
 
   const text = el('div', 'head-text');
   const title = el('div', 'head-title');
-  title.textContent = view === 'settings' ? t('menu.settings') : t('menu.title');
+  title.textContent = viewTitle();
   text.append(title);
 
   if (view === 'menu' && context?.title) {
@@ -283,6 +287,11 @@ function renderBody() {
 
   if (view === 'settings') {
     body.append(renderSettings());
+    return body;
+  }
+
+  if (view === 'chooser') {
+    body.append(renderChooser());
     return body;
   }
 
@@ -327,6 +336,21 @@ function renderSection(section, index = 0) {
 
   const list = el('div', 'section-items');
   for (const item of section.items) list.append(renderItem(section, item));
+
+  wrapper.append(title, list);
+  return wrapper;
+}
+
+function renderChooser() {
+  const wrapper = el('section', 'section');
+  const title = el('div', 'section-title');
+  title.textContent = t('video.chooseAudio');
+
+  const list = el('div', 'section-items');
+  const section = { id: chooser.sectionId };
+  for (const option of chooser.options) {
+    list.append(renderItem(section, option));
+  }
 
   wrapper.append(title, list);
   return wrapper;
@@ -737,6 +761,12 @@ function finishRun(key) {
 async function runItem(section, item, baseKey) {
   if (!item || item.disabled || running) return;
 
+  // Several audio tracks: ask which one before downloading the merge.
+  if (Array.isArray(item.choices) && item.choices.length > 0) {
+    openChooser(section, item);
+    return;
+  }
+
   const key = keyOf(section, item);
   const controller = new AbortController();
 
@@ -922,18 +952,35 @@ function schedulePosition() {
 
 /* -------------------------------------------------------------------- views */
 
-function showSettingsView() {
-  view = 'settings';
-  languageMenuOpen = false;
-  render();
-  focusNav('settings.back');
-}
-
-function showMenuView() {
-  view = 'menu';
+function openChooser(section, item) {
+  chooser = {
+    sectionId: section.id,
+    itemKey: keyOf(section, item),
+    title: item.label,
+    options: item.choices,
+  };
+  view = 'chooser';
   languageMenuOpen = false;
   render();
   focusFirst({ force: true });
+}
+
+function showSettingsView() {
+  view = 'settings';
+  chooser = null;
+  languageMenuOpen = false;
+  render();
+  focusNav('menu.back');
+}
+
+function showMenuView() {
+  const returnKey = chooser?.itemKey;
+  view = 'menu';
+  chooser = null;
+  languageMenuOpen = false;
+  render();
+  if (returnKey && findNav(returnKey)) focusNav(returnKey);
+  else focusFirst({ force: true });
 }
 
 /* -------------------------------------------------------------- open / close */
@@ -957,7 +1004,7 @@ function bindWindowEvents() {
       if (languageMenuOpen) {
         closeLanguageMenu();
         focusNav('settings.language');
-      } else if (view === 'settings') showMenuView();
+      } else if (view === 'settings' || view === 'chooser') showMenuView();
       else closeMenu();
       return;
     }
@@ -1049,6 +1096,7 @@ function openInternal(anchor, { placement: preferred = 'above' } = {}) {
   anchorEl = anchor || document.activeElement;
   placement = preferred;
   view = 'menu';
+  chooser = null;
   languageMenuOpen = false;
   running = null;
   sections = [];
@@ -1154,6 +1202,7 @@ export function closeMenu({ restoreFocus = true } = {}) {
   sections = [];
   loading = true;
   view = 'menu';
+  chooser = null;
   languageMenuOpen = false;
   running = null;
   lastFocus = null;

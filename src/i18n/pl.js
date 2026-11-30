@@ -26,6 +26,8 @@ export default {
   'thumbnail.none': 'Miniatura jest niedostępna',
 
   'video.mergeHint': 'Wideo i dźwięk zostaną połączone w przeglądarce',
+  'video.chooseAudio': 'Ścieżka dźwiękowa',
+  'video.audioOriginal': 'Dźwięk oryginalny',
   'video.audioOption': 'Tylko dźwięk (M4A)',
   'video.none': 'Nie znaleziono formatu do pobrania dla tego filmu',
   'video.cipher': 'Ten strumień wymaga odszyfrowania podpisu i nie jest jeszcze obsługiwany',

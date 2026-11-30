@@ -26,6 +26,8 @@ export default {
   'thumbnail.none': 'Küçük resim mevcut değil',
 
   'video.mergeHint': 'Video ve ses tarayıcınızda birleştirilecek',
+  'video.chooseAudio': 'Ses parçası',
+  'video.audioOriginal': 'Orijinal ses',
   'video.audioOption': 'Yalnızca ses (M4A)',
   'video.none': 'Bu video için indirilebilir bir format bulunamadı',
   'video.cipher': 'Bu akış imza çözme gerektiriyor ve henüz desteklenmiyor',

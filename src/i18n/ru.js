@@ -26,6 +26,8 @@ export default {
   'thumbnail.none': 'Обложка недоступна',
 
   'video.mergeHint': 'Видео и звук будут склеены прямо в браузере',
+  'video.chooseAudio': 'Звуковая дорожка',
+  'video.audioOriginal': 'Оригинальный звук',
   'video.audioOption': 'Только звук (M4A)',
   'video.none': 'Для этого видео не найдено доступных форматов',
   'video.cipher': 'Этот поток защищён подписью и пока не поддерживается',

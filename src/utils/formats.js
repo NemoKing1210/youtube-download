@@ -44,6 +44,70 @@ const isPlayable = (format) => Boolean(resolveStreamUrl(format));
 const heightOf = (format) => Number(format?.height) || 0;
 const bitrateOf = (format) => Number(format?.bitrate) || 0;
 
+function baseLanguage(tag) {
+  return String(tag ?? '').toLowerCase().split(/[-_]/)[0];
+}
+
+function sameLanguage(left, right) {
+  const a = baseLanguage(left);
+  const b = baseLanguage(right);
+  return Boolean(a) && a === b;
+}
+
+function audioTrackOf(format) {
+  const track = format?.audioTrack;
+  const id = typeof track?.id === 'string' ? track.id : '';
+  const label = typeof track?.displayName === 'string' ? track.displayName : '';
+  return {
+    id,
+    label,
+    language: id.split('.')[0] || '',
+    isDefault: Boolean(track?.audioIsDefault),
+  };
+}
+
+function audioTrackScore(track, preferredLanguage) {
+  const preferred =
+    preferredLanguage && sameLanguage(track.language, preferredLanguage);
+
+  if (preferred) return track.isDefault ? 0 : 1;
+  return track.isDefault ? 2 : 3;
+}
+
+/**
+ * One entry per audio track in an adaptive response, best format kept.
+ * The track in the user's language comes first, then the default track;
+ * formats without `audioTrack` metadata collapse into a single entry, so a
+ * single-language video never gains a redundant choice.
+ */
+export function selectAdaptiveAudioTracks(streamingData, preferredLanguage = '') {
+  const formats = Array.isArray(streamingData?.adaptiveFormats)
+    ? streamingData.adaptiveFormats
+    : [];
+
+  const tracks = new Map();
+
+  for (const format of formats) {
+    if (!isAudio(format) || !isMp4(format) || !isPlayable(format)) continue;
+
+    const info = audioTrackOf(format);
+    const key = info.id;
+    const current = tracks.get(key);
+    if (!current || bitrateOf(format) > bitrateOf(current.format)) {
+      tracks.set(key, { ...info, format });
+    }
+  }
+
+  return [...tracks.values()].sort((a, b) => {
+    const score =
+      audioTrackScore(a, preferredLanguage) - audioTrackScore(b, preferredLanguage);
+    if (score !== 0) return score;
+    if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+    return a.label.localeCompare(b.label);
+  });
+}
+
+
 /** Progressive (muxed video+audio) formats up to maxHeight, highest first. */
 export function selectProgressiveFormats(streamingData, maxHeight = 720) {
   const formats = Array.isArray(streamingData?.formats) ? streamingData.formats : [];
@@ -79,7 +143,7 @@ export function pickAudioFormat(streamingData) {
  * Remuxing only supports H.264/AAC in MP4 (mp4box sample entries avc1/mp4a),
  * so a pair is returned only when a matching video track exists.
  */
-export function selectAdaptivePair(streamingData, maxHeight = 720) {
+export function selectAdaptivePair(streamingData, maxHeight = 720, preferredLanguage = '') {
   const formats = Array.isArray(streamingData?.adaptiveFormats)
     ? streamingData.adaptiveFormats
     : [];
@@ -96,11 +160,11 @@ export function selectAdaptivePair(streamingData, maxHeight = 720) {
     )
     .sort((a, b) => heightOf(b) - heightOf(a) || bitrateOf(b) - bitrateOf(a))[0];
 
-  const audio = formats
-    .filter((format) => isAudio(format) && isMp4(format) && isPlayable(format))
-    .sort((a, b) => bitrateOf(b) - bitrateOf(a))[0];
+  const audios = selectAdaptiveAudioTracks(streamingData, preferredLanguage);
 
-  return video && audio ? { video, audio } : null;
+  return video && audios.length > 0
+    ? { video, audio: audios[0].format, audios }
+    : null;
 }
 
 /** Largest thumbnail entry (by width × height), shaped for the UI. */

@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Ein Userscript, das YouTube eine einzige aufgeräumte Download-Schaltfläche
 hinzufügt. Ein Menü speichert das aktuelle Videobild, das Vorschaubild, das Video
@@ -19,7 +19,8 @@ gleichermaßen.
   Ein-Klick-Schaltfläche **In die Zwischenablage kopieren** wie beim Bild.
 - **Video** — progressive Streams (meist 360p) werden direkt gespeichert; gibt es
   die gewünschte Qualität nur als getrennte DASH-Spuren, lädt das Skript Video
-  und Audio herunter und führt sie im Browser zu einer MP4 zusammen.
+  und Audio herunter und führt sie im Browser zu einer MP4 zusammen. Bei
+  mehreren Tonspuren fragt es, welche verwendet werden soll.
 - **Nur Audio** — die Tonspur als M4A oder WebM, wenn YouTube das Audio nur als
   WebM liefert.
 - **Einstellungen** — Oberflächensprache (automatisch plus 10 Sprachen),
@@ -31,7 +32,7 @@ Alles läuft lokal im Browser: keine Server, keine Analyse, keine Datenübertrag
 außer den Anfragen an YouTube und `googlevideo.com`, die der Download selbst
 braucht.
 
-> **Status:** `1.5.3`, die erste öffentliche Versionslinie. Der Desktop-Player
+> **Status:** `1.6.0`, die erste öffentliche Versionslinie. Der Desktop-Player
 > wird unterstützt; weitere Verbesserungen sind geplant. `@updateURL` /
 > `@downloadURL` des Skripts zeigen auf `main`, daher führt die
 > Raw-Installations-URL unten immer zur neuesten Version.
@@ -121,7 +122,9 @@ erscheint nur, wenn sie etwas anzubieten hat:
   gelieferte JPEG um.
 - **Video** — jedes progressive Format bis 720p, plus
   Zusammenführungsoptionen für Höhen, die es nur als DASH-Spuren gibt. Jede
-  Zeile nennt ihre eigene Auflösung, ihren Container und ihre Größe.
+  Zeile nennt ihre eigene Auflösung, ihren Container und ihre Größe. Hat das
+  Video mehrere Tonspuren, listet die Zusammenführung sie vor dem Download auf:
+  zuerst die Sprache der Oberfläche, dann die Standardtonspur.
 - **Audio** — die beste `audio/mp4`-Spur (AAC) als M4A.
 
 Optionen, die nicht funktionieren können, werden trotzdem angezeigt — deaktiviert,

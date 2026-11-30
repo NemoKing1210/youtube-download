@@ -3,7 +3,7 @@
  * All DOM selectors live here so a YouTube markup change is a one-file fix.
  */
 
-export const VERSION = '1.5.3';
+export const VERSION = '1.6.0';
 export const MAX_HEIGHT = 720;
 
 export const STORAGE_KEY = 'yd_settings_v1';

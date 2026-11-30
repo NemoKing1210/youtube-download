@@ -12,7 +12,7 @@ import { fetchMediaArrayBuffer } from '../core/media.js';
 import { fetchAdaptivePair, refreshStreamUrl } from '../core/player.js';
 import { saveArrayBuffer, saveBlob } from '../core/download.js';
 import { remuxToMp4 } from '../core/remux.js';
-import { t } from '../i18n/index.js';
+import { currentLocale, t } from '../i18n/index.js';
 import { buildFileName } from '../utils/format.js';
 import {
   formatOptionLabel,
@@ -72,6 +72,7 @@ function refreshFor(ctx, format) {
         itag: format.itag,
         mimeType: format.mimeType,
         height: format.height,
+        audioTrackId: format.audioTrack?.id,
       },
       options,
     );
@@ -128,6 +129,7 @@ function progressiveItem(ctx, format) {
         const pair = await fetchAdaptivePair(ctx.videoId, format.height, {
           signal: api?.signal,
           failed: url,
+          preferredLanguage: currentLocale(),
         });
         if (!pair) throw error;
 
@@ -165,6 +167,7 @@ async function downloadMerged(ctx, pair, api, { height, quality }) {
     height,
     videoItag: pair.video.itag,
     audioItag: pair.audio.itag,
+    audioTrack: pair.audio.audioTrack?.id ?? null,
     videoBytes: Number(pair.video.contentLength) || 0,
     audioBytes: Number(pair.audio.contentLength) || 0,
   });
@@ -203,6 +206,28 @@ async function downloadMerged(ctx, pair, api, { height, quality }) {
   api?.onProgress?.(1, 'status.done');
 }
 
+function audioChoice(ctx, pair, track, { height, quality }, index) {
+  return {
+    id: `video.merge.${height}.audio.${index}`,
+    kind: 'download',
+    icon: 'audio',
+    label: track.label || t('video.audioOriginal'),
+    hint: formatOptionLabel({
+      qualityLabel: 'AAC',
+      mimeType: track.format.mimeType,
+      contentLength: track.format.contentLength,
+    }),
+    toastKey: 'toast.videoSaved',
+
+    async run(api) {
+      await downloadMerged(ctx, { ...pair, audio: track.format }, api, {
+        height,
+        quality,
+      });
+    },
+  };
+}
+
 function mergeItem(ctx, pair) {
   const videoUrl = resolveStreamUrl(pair.video);
   const audioUrl = resolveStreamUrl(pair.audio);
@@ -211,6 +236,7 @@ function mergeItem(ctx, pair) {
   const size =
     (Number(pair.video.contentLength) || 0) + (Number(pair.audio.contentLength) || 0);
   const disabled = !videoUrl || !audioUrl;
+  const audios = Array.isArray(pair.audios) ? pair.audios : [];
 
   return {
     id: `video.merge.${height}`,
@@ -223,6 +249,14 @@ function mergeItem(ctx, pair) {
     }),
     hint: t('video.mergeHint'),
     toastKey: 'toast.videoSaved',
+    // A video with dubs has several audio tracks; the menu asks which one to
+    // merge before starting the download. One track keeps the row one click.
+    choices:
+      audios.length > 1
+        ? audios.map((track, index) =>
+            audioChoice(ctx, pair, track, { height, quality }, index),
+          )
+        : undefined,
     disabled,
     disabledReason: disabled ? t('video.cipher') : undefined,
 
@@ -299,7 +333,7 @@ export default {
     }
 
     const progressive = selectProgressiveFormats(streamingData, MAX_HEIGHT);
-    const pair = selectAdaptivePair(streamingData, MAX_HEIGHT);
+    const pair = selectAdaptivePair(streamingData, MAX_HEIGHT, currentLocale());
     const audio = pickAudioFormat(streamingData);
 
     // A disabled (ciphered) stream must not suppress a playable merge at the

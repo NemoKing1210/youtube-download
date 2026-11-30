@@ -26,6 +26,8 @@ export default {
   'thumbnail.none': 'La miniature n’est pas disponible',
 
   'video.mergeHint': 'La vidéo et l’audio seront fusionnés dans votre navigateur',
+  'video.chooseAudio': 'Piste audio',
+  'video.audioOriginal': 'Audio d’origine',
   'video.audioOption': 'Audio seul (M4A)',
   'video.none': 'Aucun format téléchargeable trouvé pour cette vidéo',
   'video.cipher': 'Ce flux nécessite le déchiffrement de la signature et n’est pas encore pris en charge',

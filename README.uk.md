@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Юзерскрипт, який додає YouTube одну охайну кнопку завантаження. Одне меню
 зберігає поточний кадр, обкладинку, відео (до 720p) або дорожку звуку — на
@@ -18,7 +18,8 @@
   буфера обміну** в один клік, що й у кадру.
 - **Відео** — прогресивні потоки (зазвичай 360p) зберігаються напряму; коли
   потрібна якість існує лише як окремі доріжки DASH, скрипт завантажує відео й
-  аудіо та з’єднує їх у MP4 у браузері.
+  аудіо та з’єднує їх у MP4 у браузері, а за кількох звукових доріжок питає,
+  яку використати.
 - **Лише звук** — дорожка звуку як M4A або WebM, коли YouTube віддає звук лише
   у WebM.
 - **Налаштування** — мова інтерфейсу (авто та 10 мов), формат кадру, скидання й
@@ -30,7 +31,7 @@
 куди-небудь, крім запитів до YouTube і `googlevideo.com`, без яких не обійтися
 самому завантаженню.
 
-> **Статус:** `1.5.3`, перша публічна лінійка версій. Підтримується десктопний
+> **Статус:** `1.6.0`, перша публічна лінійка версій. Підтримується десктопний
 > плеєр; подальші покращення заплановані. `@updateURL` / `@downloadURL` скрипта
 > вказують на `main`, тому посилання на пряму установку нижче завжди веде до
 > найсвіжішої збірки.
@@ -116,7 +117,9 @@ https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-dow
   PNG, перетворюючи JPEG, який віддає YouTube.
 - **Відео** — кожен прогресивний формат до 720p, плюс варіанти з’єднання для
   висот, що існують лише як доріжки DASH. Кожен рядок указує власну роздільну
-  здатність, контейнер і розмір.
+  здатність, контейнер і розмір. Якщо у відео кілька звукових доріжок,
+  з’єднання покаже їх перед завантаженням: спершу мова інтерфейсу, потім
+  основна доріжка.
 - **Звук** — найкраща доріжка `audio/mp4` (AAC) як M4A.
 
 Пункти, які не можуть працювати, усе одно видно — вимкненими, з однорядковим

@@ -7,6 +7,7 @@ import {
   resolveStreamUrl,
   selectProgressiveFormats,
   selectAdaptivePair,
+  selectAdaptiveAudioTracks,
   pickAudioFormat,
   pickThumbnail,
   thumbnailCandidates,
@@ -193,6 +194,124 @@ test('selectAdaptivePair prefers directly downloadable tracks over ciphered ones
 test('pickAudioFormat prefers m4a and returns null when there is no audio', () => {
   assert.equal(pickAudioFormat(streamingData).itag, 140);
   assert.equal(pickAudioFormat({ formats: [] }), null);
+});
+
+const audioEnglish = {
+  itag: 140,
+  mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+  bitrate: 128000,
+  url: 'https://example.test/140-en',
+  audioTrack: { displayName: 'English (US)', id: 'en-US.4', audioIsDefault: true },
+};
+
+const audioGerman = {
+  itag: 140,
+  mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+  bitrate: 128000,
+  url: 'https://example.test/140-de',
+  audioTrack: { displayName: 'German', id: 'de.2', audioIsDefault: false },
+};
+
+test('selectAdaptiveAudioTracks groups formats by track and keeps the best one', () => {
+  const tracks = selectAdaptiveAudioTracks(
+    {
+      adaptiveFormats: [
+        audioEnglish,
+        {
+          ...audioEnglish,
+          itag: 139,
+          bitrate: 48000,
+          url: 'https://example.test/139-en',
+        },
+        audioGerman,
+      ],
+    },
+    'en',
+  );
+
+  assert.equal(tracks.length, 2);
+  assert.equal(tracks[0].id, 'en-US.4');
+  assert.equal(tracks[0].format.itag, 140);
+  assert.equal(tracks[1].id, 'de.2');
+});
+
+test('selectAdaptiveAudioTracks puts the user language first, then the default track', () => {
+  const tracks = selectAdaptiveAudioTracks(
+    { adaptiveFormats: [audioEnglish, audioGerman] },
+    'de',
+  );
+
+  assert.deepEqual(
+    tracks.map((track) => track.id),
+    ['de.2', 'en-US.4'],
+  );
+  assert.equal(tracks[1].isDefault, true);
+
+  const audioPortuguese = {
+    ...audioGerman,
+    url: 'https://example.test/140-pt',
+    audioTrack: { displayName: 'Portuguese (Brazil)', id: 'pt-BR.2' },
+  };
+  assert.equal(
+    selectAdaptiveAudioTracks(
+      { adaptiveFormats: [audioEnglish, audioPortuguese] },
+      'pt',
+    )[0].id,
+    'pt-BR.2',
+  );
+});
+
+test('selectAdaptiveAudioTracks keeps formats without metadata as one track', () => {
+  const tracks = selectAdaptiveAudioTracks({
+    adaptiveFormats: [
+      {
+        itag: 139,
+        mimeType: 'audio/mp4; codecs="mp4a.40.5"',
+        bitrate: 48000,
+        url: 'https://example.test/139',
+      },
+      {
+        itag: 140,
+        mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+        bitrate: 128000,
+        url: 'https://example.test/140',
+      },
+    ],
+  });
+
+  assert.equal(tracks.length, 1);
+  assert.equal(tracks[0].format.itag, 140);
+});
+
+test('selectAdaptivePair exposes every audio track and prefers the user language', () => {
+  const pair = selectAdaptivePair(
+    { adaptiveFormats: [audioEnglish, audioGerman] },
+    720,
+    'de',
+  );
+
+  // No video in this fixture.
+  assert.equal(pair, null);
+
+  const withVideo = selectAdaptivePair(
+    {
+      adaptiveFormats: [
+        {
+          itag: 136,
+          mimeType: 'video/mp4; codecs="avc1.4d401f"',
+          height: 720,
+          url: 'https://example.test/136',
+        },
+        audioEnglish,
+        audioGerman,
+      ],
+    },
+    720,
+    'de',
+  );
+
+  assert.equal(withVideo.audio.url, audioGerman.url);
+  assert.equal(withVideo.audios.length, 2);
 });
 
 test('pickThumbnail picks the largest available thumbnail', () => {

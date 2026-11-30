@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Un userscript che aggiunge a YouTube un unico pulsante di download ben integrato.
 Un solo menu salva il fotogramma corrente, la miniatura, il video (fino a 720p) o
@@ -18,7 +18,8 @@ la traccia audio — su video normali, dirette e Shorts.
   negli appunti** a un clic del fotogramma.
 - **Video** — i flussi progressivi (di solito 360p) vengono salvati direttamente;
   quando la qualità desiderata esiste solo come tracce DASH separate, lo script
-  scarica video e audio e li unisce in un MP4 nel browser.
+  scarica video e audio e li unisce in un MP4 nel browser, chiedendo quale
+  traccia audio usare se ce ne sono diverse.
 - **Solo audio** — la traccia audio come M4A, o WebM quando YouTube serve l’audio
   solo in WebM.
 - **Impostazioni** — lingua dell’interfaccia (automatica più 10 lingue), formato
@@ -30,7 +31,7 @@ Tutto gira localmente nel browser: nessun server, nessuna analisi e nessun dato
 inviato altrove, tranne le richieste a YouTube e `googlevideo.com` necessarie al
 download stesso.
 
-> **Stato:** `1.5.3`, la prima linea di versioni pubbliche. È supportato il
+> **Stato:** `1.6.0`, la prima linea di versioni pubbliche. È supportato il
 > player desktop; sono previsti altri miglioramenti. `@updateURL` /
 > `@downloadURL` dello script puntano a `main`, quindi l’URL di installazione
 > diretto qui sotto porta sempre alla build più recente.
@@ -118,7 +119,9 @@ ha qualcosa da offrire:
   l’immagine negli appunti come PNG, convertendo il JPEG servito da YouTube.
 - **Video** — ogni formato progressivo fino a 720p, più opzioni di unione per
   altezze che esistono solo come tracce DASH. Ogni riga indica la propria
-  risoluzione, il contenitore e la dimensione.
+  risoluzione, il contenitore e la dimensione. Se il video ha più tracce audio,
+  l’unione le elenca prima del download: prima la lingua dell’interfaccia, poi
+  la traccia predefinita.
 - **Audio** — la migliore traccia `audio/mp4` (AAC) come M4A.
 
 Le opzioni che non possono funzionare restano visibili, disattivate, con una

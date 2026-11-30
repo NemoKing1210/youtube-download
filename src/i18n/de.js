@@ -26,6 +26,8 @@ export default {
   'thumbnail.none': 'Vorschaubild ist nicht verfügbar',
 
   'video.mergeHint': 'Video und Audio werden im Browser zusammengeführt',
+  'video.chooseAudio': 'Tonspur',
+  'video.audioOriginal': 'Originalton',
   'video.audioOption': 'Nur Audio (M4A)',
   'video.none': 'Für dieses Video wurde kein herunterladbares Format gefunden',
   'video.cipher': 'Dieser Stream benötigt eine Signatur-Entschlüsselung und wird noch nicht unterstützt',

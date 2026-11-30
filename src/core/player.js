@@ -10,7 +10,7 @@
 import { ERR, SEL } from './constants.js';
 import { debug, logInfo, logWarn, makeError, urlInfo } from './log.js';
 import { fetchJson, fetchText } from './http.js';
-import { getPageDescriptor } from '../utils/formats.js';
+import { getPageDescriptor, selectAdaptiveAudioTracks } from '../utils/formats.js';
 import { extractPlayerResponse } from '../utils/player-data.js';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -229,10 +229,17 @@ export function pickPlayableUrl(streamingData, target = {}) {
 
   if (formats.length === 0) return null;
 
-  const { itag, mimeType, height } = target || {};
+  const { itag, mimeType, height, audioTrackId } = target || {};
+  const knowsAudioTracks = formats.some(
+    (format) => typeof format.audioTrack?.id === 'string' && format.audioTrack.id,
+  );
+  const sameTrack = (format) =>
+    !audioTrackId || format.audioTrack?.id === audioTrackId;
 
   if (itag != null) {
-    const exact = formats.find((format) => String(format.itag) === String(itag));
+    const exact = formats.find(
+      (format) => String(format.itag) === String(itag) && sameTrack(format),
+    );
     if (exact) return exact.url;
   }
 
@@ -254,6 +261,13 @@ export function pickPlayableUrl(streamingData, target = {}) {
     }
   } else if (/mp4/i.test(mimeType ?? '')) {
     pool = pool.filter((format) => /audio\/mp4/i.test(format.mimeType ?? ''));
+  }
+
+  // Signed URLs of different language tracks often share an itag. When the
+  // fresh response exposes track metadata, keep the language the caller chose;
+  // a response that omits it still falls back to the old container match.
+  if (audioTrackId && knowsAudioTracks) {
+    pool = pool.filter((format) => format.audioTrack?.id === audioTrackId);
   }
 
   if (pool.length === 0) return null;
@@ -616,7 +630,7 @@ export async function refreshStreamUrl(videoId, target, { signal, failed } = {})
  * some clients' progressive URLs with 403, while the adaptive tracks of the
  * same clients answer range requests normally.
  */
-export function pickAdaptivePairFormats(streamingData, height) {
+export function pickAdaptivePairFormats(streamingData, height, preferredLanguage = '') {
   const formats = (
     Array.isArray(streamingData?.adaptiveFormats) ? streamingData.adaptiveFormats : []
   ).filter((format) => typeof format?.url === 'string' && format.url.length > 0);
@@ -631,21 +645,24 @@ export function pickAdaptivePairFormats(streamingData, height) {
       /avc1/i.test(format?.mimeType ?? '') &&
       (wanted <= 0 || (Number(format.height) || 0) === wanted),
   );
-  const audios = formats.filter((format) => /^audio\/mp4/i.test(format?.mimeType ?? ''));
+  const audios = selectAdaptiveAudioTracks(streamingData, preferredLanguage);
 
   if (videos.length === 0 || audios.length === 0) return null;
 
   videos.sort((a, b) => (Number(b.height) || 0) - (Number(a.height) || 0));
-  audios.sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0));
 
-  return { video: videos[0], audio: audios[0] };
+  return { video: videos[0], audio: audios[0].format, audios };
 }
 
 /**
  * Ask the fallback clients for an adaptive pair at `height`. The client that
  * issued the refused URL is asked last, like `refreshStreamUrl`.
  */
-export async function fetchAdaptivePair(videoId, height, { signal, failed } = {}) {
+export async function fetchAdaptivePair(
+  videoId,
+  height,
+  { signal, failed, preferredLanguage = '' } = {},
+) {
   if (!videoId) return null;
 
   const size = FALLBACK_CLIENTS.length;
@@ -664,7 +681,7 @@ export async function fetchAdaptivePair(videoId, height, { signal, failed } = {}
     });
     if (!streamingData) continue;
 
-    const pair = pickAdaptivePairFormats(streamingData, height);
+    const pair = pickAdaptivePairFormats(streamingData, height, preferredLanguage);
     if (!pair) {
       logInfo('alternate client has no adaptive pair at this height', {
         client: client.key,

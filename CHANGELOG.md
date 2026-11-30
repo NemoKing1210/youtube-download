@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-30
+
+### Added
+
+- A merged 720p download with several audio tracks now asks which track to use.
+  Tracks are grouped by `audioTrack`, the interface language comes first, then
+  the default track; a video with one track keeps the row a single click.
+- The chosen track is preserved when a signed URL is refreshed or a refused
+  progressive download falls back to merging: fresh URLs are matched by
+  `audioTrack.id`, never by itag alone (different dubs often share one).
+
+### Fixed
+
+- Merging a multi-language video no longer picks an arbitrary audio track (the
+  highest bitrate one); the original/default track was not guaranteed.
+
 ## [1.5.3] - 2026-11-30
 
 ### Added
@@ -321,7 +337,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streams with `signatureCipher` are unsupported and disabled in the menu.
 - Merging supports H.264/AAC in MP4 only.
 
-[Unreleased]: https://github.com/NemoKing1210/youtube-download/compare/v1.5.3...HEAD
+[Unreleased]: https://github.com/NemoKing1210/youtube-download/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.6.0
 [1.5.3]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.3
 [1.5.2]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.2
 [1.5.1]: https://github.com/NemoKing1210/youtube-download/releases/tag/v1.5.1

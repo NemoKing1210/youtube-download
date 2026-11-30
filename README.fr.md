@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Un userscript qui ajoute à YouTube un unique bouton de téléchargement bien
 intégré. Un seul menu enregistre l’image courante, la miniature, la vidéo
@@ -19,7 +19,8 @@ Shorts.
   dans le presse-papiers** en un clic que l’image.
 - **Vidéo** — les flux progressifs (souvent 360p) sont enregistrés directement ;
   lorsque la qualité voulue n’existe qu’en pistes DASH séparées, le script
-  télécharge la vidéo et l’audio puis les fusionne en MP4 dans le navigateur.
+  télécharge la vidéo et l’audio puis les fusionne en MP4 dans le navigateur, en
+  demandant quelle piste audio utiliser s’il y en a plusieurs.
 - **Audio seul** — la piste audio en M4A, ou en WebM lorsque YouTube ne sert
   l’audio qu’en WebM.
 - **Paramètres** — langue de l’interface (automatique et 10 langues), format de
@@ -32,7 +33,7 @@ Tout s’exécute localement dans le navigateur : pas de serveur, pas d’analys
 aucune donnée envoyée ailleurs que dans les requêtes vers YouTube et
 `googlevideo.com` dont le téléchargement lui-même a besoin.
 
-> **État :** `1.5.3`, la première ligne de versions publiques. Le lecteur de
+> **État :** `1.6.0`, la première ligne de versions publiques. Le lecteur de
 > bureau est pris en charge ; d’autres améliorations sont prévues. Les
 > `@updateURL` / `@downloadURL` du script pointent vers `main`, donc l’URL
 > d’installation brute ci-dessous mène toujours à la version la plus récente.
@@ -124,7 +125,9 @@ n’apparaît que lorsqu’il a quelque chose à proposer :
   YouTube.
 - **Vidéo** — tous les formats progressifs jusqu’à 720p, plus des options de
   fusion pour les hauteurs qui n’existent qu’en pistes DASH. Chaque ligne indique
-  sa propre résolution, son conteneur et sa taille.
+  sa propre résolution, son conteneur et sa taille. Si la vidéo a plusieurs
+  pistes audio, la fusion les liste avant le téléchargement : la langue de
+  l’interface d’abord, puis la piste par défaut.
 - **Audio** — la meilleure piste `audio/mp4` (AAC) en M4A.
 
 Les options qui ne peuvent pas fonctionner restent affichées, désactivées, avec

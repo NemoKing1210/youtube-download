@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 Юзерскрипт, который добавляет на YouTube одну аккуратную кнопку скачивания. Из
 одного меню можно сохранить текущий кадр видео, обложку, видео до 720p или
@@ -18,7 +18,8 @@
   кадра.
 - **Видео** — прогрессивные потоки (обычно 360p) скачиваются напрямую; если
   нужное качество есть только отдельными дорожками DASH, скрипт скачивает видео
-  и звук и склеивает их в MP4 прямо в браузере.
+  и звук и склеивает их в MP4 прямо в браузере, а при нескольких звуковых
+  дорожках спрашивает, какую использовать.
 - **Только звук** — M4A.
 - **Настройки** — язык интерфейса (авто и 10 языков), формат кадра, сброс и
   «Скопировать логи» для диагностики.
@@ -29,7 +30,7 @@
 куда-либо, кроме запросов к YouTube и `googlevideo.com`, без которых не
 обойтись самой загрузке.
 
-> **Статус:** `1.5.3`, первая публичная линейка версий. Поддерживается
+> **Статус:** `1.6.0`, первая публичная линейка версий. Поддерживается
 > десктопный плеер; дальнейшие улучшения запланированы. `@updateURL` /
 > `@downloadURL` скрипта указывают на `main`, поэтому ссылка на установку ниже
 > всегда ведёт на самую свежую сборку.
@@ -113,6 +114,8 @@ https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-dow
   YouTube.
 - **Видео** — все прогрессивные форматы до 720p и склейка для высот, которые
   есть только дорожками DASH. В каждой строке — разрешение, контейнер и размер.
+  Если у видео несколько звуковых дорожек, перед скачиванием склейка предложит
+  выбрать: первой идёт дорожка на языке интерфейса, затем основная.
 - **Только звук** — звуковая дорожка в M4A или WebM, если YouTube отдаёт звук
   только в WebM.
 

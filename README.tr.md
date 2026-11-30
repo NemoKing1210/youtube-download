@@ -5,7 +5,7 @@
 [![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
 [![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.3-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.6.0-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
 YouTube’a tek ve düzenli bir indirme düğmesi ekleyen bir userscript. Tek bir menü
 geçerli video karesini, küçük resmi, videoyu (720p’ye kadar) veya ses parçasını
@@ -18,7 +18,8 @@ kaydeder — normal videolarda, canlı yayınlarda ve Shorts’ta.
   düğmesi kullanılır.
 - **Video** — ilerlemeli akışlar (genellikle 360p) doğrudan kaydedilir; istenen
   kalite yalnızca ayrı DASH parçaları olarak varsa betik videoyu ve sesi indirir
-  ve tarayıcıda tek bir MP4 olarak birleştirir.
+  ve tarayıcıda tek bir MP4 olarak birleştirir; birden çok ses parçası varsa
+  hangisinin kullanılacağını sorar.
 - **Yalnızca ses** — ses parçası M4A olarak; YouTube sesi yalnızca WebM olarak
   sunuyorsa WebM olarak.
 - **Ayarlar** — arayüz dili (otomatik ve 10 dil), kare biçimi, sıfırlama ve tanı
@@ -30,7 +31,7 @@ Her şey tarayıcıda yerel olarak çalışır: sunucu yok, analiz yok ve indirm
 kendisi için gereken YouTube ile `googlevideo.com` istekleri dışında hiçbir yere
 veri gönderilmez.
 
-> **Durum:** `1.5.3`, ilk genel sürüm çizgisi. Masaüstü oynatıcı destekleniyor;
+> **Durum:** `1.6.0`, ilk genel sürüm çizgisi. Masaüstü oynatıcı destekleniyor;
 > daha fazla iyileştirme planlanıyor. Betiğin `@updateURL` / `@downloadURL`
 > değerleri `main` dalına işaret eder, bu yüzden aşağıdaki doğrudan kurulum
 > bağlantısı her zaman en yeni derlemeye gider.
@@ -115,7 +116,9 @@ varsa görünür:
   panoya koyar.
 - **Video** — 720p’ye kadar her ilerlemeli biçim, ayrıca yalnızca DASH parçaları
   olarak var olan yükseklikler için birleştirme seçenekleri. Her satır kendi
-  çözünürlüğünü, kapsayıcısını ve boyutunu belirtir.
+  çözünürlüğünü, kapsayıcısını ve boyutunu belirtir. Videoda birden çok ses
+  parçası varsa birleştirme, indirmeden önce bunları listeler: önce arayüz dili,
+  sonra varsayılan parça.
 - **Ses** — en iyi `audio/mp4` (AAC) parçası M4A olarak.
 
 Çalışamayacak seçenekler yine de görünür, devre dışı ve tek satırlık bir

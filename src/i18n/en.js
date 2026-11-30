@@ -26,6 +26,8 @@ export default {
   'thumbnail.none': 'Thumbnail is not available',
 
   'video.mergeHint': 'Video and audio will be merged in your browser',
+  'video.chooseAudio': 'Audio track',
+  'video.audioOriginal': 'Original audio',
   'video.audioOption': 'Audio only (M4A)',
   'video.none': 'No downloadable format found for this video',
   'video.cipher': 'This stream needs signature deciphering and is not supported yet',

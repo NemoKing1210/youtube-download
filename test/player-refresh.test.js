@@ -117,6 +117,57 @@ test('pickPlayableUrl finds an audio track by container, not by stale itag', () 
   );
 });
 
+test('pickPlayableUrl keeps the chosen audio track when itags collide', () => {
+  const streamingData = {
+    adaptiveFormats: [
+      {
+        itag: 140,
+        mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+        url: 'https://example.test/140-en',
+        audioTrack: { id: 'en-US.4', displayName: 'English (US)' },
+      },
+      {
+        itag: 140,
+        mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+        url: 'https://example.test/140-de',
+        audioTrack: { id: 'de.2', displayName: 'German' },
+      },
+    ],
+  };
+
+  assert.equal(
+    pickPlayableUrl(streamingData, {
+      itag: 140,
+      mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+      audioTrackId: 'de.2',
+    }),
+    'https://example.test/140-de',
+  );
+});
+
+test('pickPlayableUrl refuses another language audio track', () => {
+  const streamingData = {
+    adaptiveFormats: [
+      {
+        itag: 139,
+        mimeType: 'audio/mp4; codecs="mp4a.40.5"',
+        bitrate: 48000,
+        url: 'https://example.test/139-en',
+        audioTrack: { id: 'en-US.4', displayName: 'English (US)' },
+      },
+    ],
+  };
+
+  assert.equal(
+    pickPlayableUrl(streamingData, {
+      itag: 140,
+      mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+      audioTrackId: 'de.2',
+    }),
+    null,
+  );
+});
+
 test('the token-free TV client is tried before token-gated clients', () => {
   assert.equal(FALLBACK_CLIENTS[0].key, 'tv');
   assert.equal(FALLBACK_CLIENTS[0].context.client.clientName, 'TVHTML5');
@@ -280,6 +331,31 @@ test('pickAdaptivePairFormats returns an avc1 video and the best mp4a audio', ()
   const pair = pickAdaptivePairFormats(streamingData, 360);
   assert.equal(pair.video.url, 'https://example.test/134');
   assert.equal(pair.audio.url, 'https://example.test/140');
+});
+
+test('pickAdaptivePairFormats puts the preferred language audio first', () => {
+  const audio = (id, name, url) => ({
+    itag: 140,
+    mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+    bitrate: 128000,
+    url,
+    audioTrack: { id, displayName: name },
+  });
+
+  const pair = pickAdaptivePairFormats(
+    {
+      adaptiveFormats: [
+        avc(136, 720, 'https://example.test/136'),
+        audio('en-US.4', 'English (US)', 'https://example.test/140-en'),
+        audio('de.2', 'German', 'https://example.test/140-de'),
+      ],
+    },
+    720,
+    'de',
+  );
+
+  assert.equal(pair.audio.url, 'https://example.test/140-de');
+  assert.equal(pair.audios.length, 2);
 });
 
 test('pickAdaptivePairFormats needs both tracks at the requested height', () => {

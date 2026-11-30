@@ -46,6 +46,17 @@ const adaptiveAudio = {
   contentLength: '500',
 };
 
+const audioEnglish = {
+  ...adaptiveAudio,
+  audioTrack: { displayName: 'English (US)', id: 'en-US.4', audioIsDefault: true },
+};
+
+const audioGerman = {
+  ...adaptiveAudio,
+  url: 'https://example.test/140-de',
+  audioTrack: { displayName: 'German', id: 'de.2' },
+};
+
 function withStreaming(formats, adaptiveFormats) {
   return { ...base, response: { streamingData: { formats, adaptiveFormats } } };
 }
@@ -71,6 +82,35 @@ test('adaptive-only 720p produces a merge option with an explanation', () => {
   assert.equal(merge.disabled, false);
   assert.match(merge.hint, /merged in your browser/);
   assert.equal(merge.toastKey, 'toast.videoSaved');
+});
+
+test('a merge row with one audio track stays a single click', () => {
+  const items = video.buildItems(
+    withStreaming([progressive360], [adaptiveVideo720, audioEnglish]),
+  );
+  const merge = items.find((item) => item.id === 'video.merge.720');
+
+  assert.ok(merge);
+  assert.equal(merge.choices, undefined);
+});
+
+test('a multi-language merge row offers audio tracks with the user language first', () => {
+  configureLocale('de');
+
+  const items = video.buildItems(
+    withStreaming([progressive360], [adaptiveVideo720, audioEnglish, audioGerman]),
+  );
+  const merge = items.find((item) => item.id === 'video.merge.720');
+
+  assert.ok(merge);
+  assert.equal(merge.choices.length, 2);
+  assert.equal(merge.choices[0].label, 'German');
+  assert.equal(merge.choices[0].icon, 'audio');
+  assert.match(merge.choices[0].hint, /AAC/);
+  assert.equal(merge.choices[1].label, 'English (US)');
+  assert.equal(merge.toastKey, 'toast.videoSaved');
+
+  configureLocale('en');
 });
 
 test('a ciphered progressive height does not hide a playable merge option', () => {

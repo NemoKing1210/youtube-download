@@ -110,6 +110,10 @@ menu, the settings view, the download pipeline or the toast. All checks are on
 - [ ] A 720p-only video downloads through the merge row; the progress passes
       through download and **Merging…**, the file plays with audio, and its
       duration matches the video.
+- [ ] A 720p video with several audio tracks lists them after the merge row is
+      clicked: the interface language first, the default track next, and the
+      saved file contains the language that was chosen. Back/Escape return to
+      the menu with focus on the merge row.
 - [ ] The audio-only row saves an `.m4a` that plays.
 - [ ] Cancelling mid-download stops the work, the row returns to its idle state
       and the **Download cancelled** toast appears; the menu can be closed and
