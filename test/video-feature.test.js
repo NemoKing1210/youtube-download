@@ -39,6 +39,15 @@ const adaptiveVideo720 = {
   contentLength: '2000',
 };
 
+const adaptiveVideo480 = {
+  itag: 135,
+  mimeType: 'video/mp4; codecs="avc1.4d401e"',
+  height: 480,
+  qualityLabel: '480p',
+  url: 'https://example.test/135',
+  contentLength: '1200',
+};
+
 const adaptiveAudio = {
   itag: 140,
   mimeType: 'audio/mp4; codecs="mp4a.40.2"',
@@ -339,4 +348,48 @@ test('only a refusal falls back from a progressive stream to a merged pair', () 
   assert.equal(shouldFallbackToMerge({ code: 'YD-2102' }), false);
   assert.equal(shouldFallbackToMerge(new Error('boom')), false);
   assert.equal(shouldFallbackToMerge(null), false);
+});
+
+test('every adaptive height gets its own merge row', () => {
+  const items = video.buildItems(
+    withStreaming(
+      [progressive360],
+      [adaptiveVideo720, adaptiveVideo480, adaptiveAudio],
+    ),
+  );
+
+  const merge720 = items.findIndex((item) => item.id === 'video.merge.720');
+  const merge480 = items.findIndex((item) => item.id === 'video.merge.480');
+
+  assert.ok(merge720 >= 0);
+  assert.ok(merge480 > merge720);
+  assert.ok(items.find((item) => item.id === 'video.progressive.18'));
+  assert.equal(items.find((item) => item.id === 'video.merge.360'), undefined);
+
+  const row = items[merge480];
+  assert.equal(row.disabled, false);
+  assert.match(row.label, /480p/);
+  assert.equal(row.toastKey, 'toast.videoSaved');
+});
+
+test('a playable progressive height hides only its own merge row', () => {
+  const progressive480 = {
+    itag: 135,
+    mimeType: 'video/mp4; codecs="avc1.4d401e, mp4a.40.2"',
+    height: 480,
+    qualityLabel: '480p',
+    url: 'https://example.test/135-muxed',
+    contentLength: '1200',
+  };
+
+  const items = video.buildItems(
+    withStreaming(
+      [progressive480, progressive360],
+      [adaptiveVideo720, adaptiveVideo480, adaptiveAudio],
+    ),
+  );
+
+  assert.ok(items.find((item) => item.id === 'video.progressive.135'));
+  assert.equal(items.find((item) => item.id === 'video.merge.480'), undefined);
+  assert.ok(items.find((item) => item.id === 'video.merge.720'));
 });

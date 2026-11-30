@@ -5,9 +5,11 @@ import {
   applyPot,
   capturedUrlFor,
   clearMediaUrls,
+  fetchMediaArrayBuffer,
   mediaRequestUrls,
   potFor,
   rememberMediaUrl,
+  rememberStreamingDataToken,
 } from '../src/core/media.js';
 
 const ORIGIN = 'https://rr1---sn-abc.googlevideo.com/videoplayback';
@@ -200,4 +202,157 @@ test('applyPot appends or replaces pot and keeps the other parameters', () => {
 
   assert.equal(applyPot(ORIGIN, ''), ORIGIN);
   assert.equal(applyPot(ORIGIN, null), ORIGIN);
+});
+
+test('rememberStreamingDataToken reuses a url token for another stream', () => {
+  clearMediaUrls();
+  rememberStreamingDataToken(
+    {
+      formats: [
+        {
+          itag: 18,
+          mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+          height: 360,
+          url: `${ORIGIN}?id=o-page&itag=18&n=SOLVED&pot=WEB_TOKEN`,
+        },
+      ],
+      adaptiveFormats: [],
+    },
+    'VIDEO_SEED',
+    1_000,
+  );
+
+  // The token belongs to the video, so it is offered for a fallback client's
+  // URL of another format.
+  assert.equal(
+    potFor(`${ORIGIN}?id=o-other&itag=140&mime=audio%2Fmp4`, 1_100),
+    'WEB_TOKEN',
+  );
+  // Only the token is kept: a URL from the response was never tested.
+  assert.equal(
+    capturedUrlFor(`${ORIGIN}?id=o-page&itag=18&n=SOLVED`, 1_100),
+    null,
+  );
+});
+
+test('rememberStreamingDataToken reads the token of a SABR endpoint', () => {
+  clearMediaUrls();
+  rememberStreamingDataToken(
+    { serverAbrStreamingUrl: `${ORIGIN}?sabr=1&pot=SABR_TOKEN` },
+    'VIDEO_SABR',
+    1_000,
+  );
+
+  assert.equal(potFor(`${ORIGIN}?id=o-x&itag=136`, 1_100), 'SABR_TOKEN');
+});
+
+test('rememberStreamingDataToken ignores urls without a token', () => {
+  clearMediaUrls();
+  rememberStreamingDataToken(
+    {
+      formats: [
+        { itag: 18, url: `${ORIGIN}?id=o-page&itag=18&n=SOLVED` },
+        { itag: 22 },
+        null,
+      ],
+      adaptiveFormats: [{ itag: 136, url: 42 }],
+    },
+    'VIDEO_NONE',
+    1_000,
+  );
+
+  assert.equal(potFor(`${ORIGIN}?id=o-x&itag=136`, 1_100), null);
+});
+
+test('fetchMediaArrayBuffer sends the per-url user agent on every request', async () => {
+  const original = globalThis.GM_xmlhttpRequest;
+  const file = new Uint8Array(2500).map((_, index) => index % 251);
+  const agents = [];
+
+  clearMediaUrls();
+  globalThis.GM_xmlhttpRequest = (options) => {
+    agents.push(options.headers?.['User-Agent'] ?? null);
+    const [start, end] = options.headers.Range.slice('bytes='.length)
+      .split('-')
+      .map(Number);
+    const slice = file.slice(start, end + 1);
+    setTimeout(
+      () =>
+        options.onload({
+          status: 206,
+          responseHeaders: `content-type: video/mp4\r\ncontent-length: ${slice.length}\r\ncontent-range: bytes ${start}-${end}/${file.length}`,
+          response: slice.buffer,
+        }),
+      0,
+    );
+    return { abort() {} };
+  };
+
+  try {
+    const buffer = await fetchMediaArrayBuffer(`${ORIGIN}?itag=140`, {
+      contentLength: file.length,
+      chunkSize: 1000,
+      concurrency: 2,
+      headersForUrl: () => ({ 'User-Agent': 'ANDROID_VR_UA' }),
+    });
+
+    assert.deepEqual(new Uint8Array(buffer), file);
+    assert.ok(agents.length >= 2);
+    assert.ok(agents.every((agent) => agent === 'ANDROID_VR_UA'));
+  } finally {
+    if (original === undefined) delete globalThis.GM_xmlhttpRequest;
+    else globalThis.GM_xmlhttpRequest = original;
+  }
+});
+
+test('a denied download asks the next client after a fresh url fails', async () => {
+  const original = globalThis.GM_xmlhttpRequest;
+  const originalFetch = globalThis.fetch;
+  const failedUrls = [];
+  const fresh = [
+    'https://example.test/fresh-1',
+    'https://example.test/fresh-2',
+    'https://example.test/fresh-3',
+  ];
+
+  clearMediaUrls();
+  globalThis.GM_xmlhttpRequest = (options) => {
+    setTimeout(
+      () =>
+        options.onload({
+          status: 403,
+          responseHeaders: '',
+          response: new ArrayBuffer(0),
+        }),
+      0,
+    );
+    return { abort() {} };
+  };
+  // The page-context fallback uses the global fetch; without this stub the
+  // real network error would mask the 403 and skip the refresh.
+  globalThis.fetch = async () => new Response('', { status: 403 });
+
+  try {
+    await assert.rejects(
+      fetchMediaArrayBuffer('https://example.test/original', {
+        contentLength: 0,
+        refreshUrl: (info) => {
+          failedUrls.push(info.failed);
+          return fresh.shift() ?? null;
+        },
+      }),
+    );
+  } finally {
+    if (original === undefined) delete globalThis.GM_xmlhttpRequest;
+    else globalThis.GM_xmlhttpRequest = original;
+    globalThis.fetch = originalFetch;
+  }
+
+  // Each fresh URL comes from another client; a dead one must not end the
+  // sweep while untried clients remain.
+  assert.deepEqual(failedUrls, [
+    'https://example.test/original',
+    'https://example.test/fresh-1',
+    'https://example.test/fresh-2',
+  ]);
 });

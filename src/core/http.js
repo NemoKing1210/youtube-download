@@ -597,7 +597,9 @@ export async function fetchArrayBuffer(
         }
 
         const { fresh, stalled } = await refreshShared({
-          signal,
+          // A sibling chunk's failure aborts this attempt, but not the user's
+          // download: the player request must not be cancelled by it.
+          signal: callerSignal,
           failed: candidate,
           start,
           end,

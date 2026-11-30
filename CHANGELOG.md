@@ -7,6 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.4] - 2026-11-30
+
+### Fixed
+
+- A URL refused with `403` no longer sends the refresh back to the client that
+  signed it. Menu-issued URLs are now remembered together with their client,
+  so the next request goes to the next fallback client (`visionos`,
+  `IOS_PRODUCER`, `ANDROID`) instead of `android-vr` handing out another dead
+  URL. Previously every click repeated the same client.
+- A chunk-level refresh now uses the download's signal, not the attempt's
+  internal abort signal. A sibling chunk's failure used to cancel the player
+  request after the first client, so the rest were never asked.
+- One denied download now tries several fresh URLs in a row (up to three
+  clients) instead of stopping at the first replacement.
+
+## [1.10.3] - 2026-11-30
+
+### Fixed
+
+- Adaptive URLs issued by a fallback client are now fetched with that
+  client's own `User-Agent`. The agent is remembered per URL, including
+  refreshed URLs, and sent with every probe and chunk request.
+
+## [1.10.2] - 2026-11-30
+
+### Changed
+
+- Fallback clients ask Innertube in the page's region and language (`gl`/`hl`
+  from `ytcfg`) instead of hardcoded `US`/`en`.
+
+### Added
+
+- The diagnostic log records the `reason` behind a client's
+  `UNPLAYABLE`/`LOGIN_REQUIRED` answer, and logs `captured media token` when a
+  PO token is taken from a SABR request — the two facts needed to tell a
+  region gate from a missing token.
+
+## [1.10.1] - 2026-11-30
+
+### Fixed
+
+- A PO token found in the page's player-response URL is now captured when the
+  menu opens, instead of waiting for the player to request media. On a paused
+  video the token cache stayed empty, so adaptive URLs from the fallback
+  clients were tried without a token and refused by `googlevideo` (the probe
+  returned 2 bytes, every real range ended in `403`, and the download finished
+  with `YD-3004`). The token is reused for every format of the video; only the
+  token is kept, never the untested URL.
+- "Copy logs" now records `player response pot captured` and
+  `media url uses captured pot`, so a denied adaptive download can be told
+  apart from a missing token.
+
+## [1.10.0] - 2026-11-30
+
+### Added
+
+- Every adaptive height below the 720p ceiling now gets its own merge row, so
+  480p — and 240p/144p when YouTube ships them as H.264/AAC — can be saved
+  when it exists only as DASH tracks. Previously a single merge row was built
+  at the highest mergeable height, so 720p hid 480p entirely.
+- Rows are ordered by height, highest first; at one height a merge row comes
+  before a disabled progressive row.
+
 ## [1.9.0] - 2026-11-30
 
 ### Changed

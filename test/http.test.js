@@ -758,3 +758,58 @@ test('chunks refused at the same time share one refresh', async () => {
     restoreGM(original);
   }
 });
+
+test('a chunk refresh keeps the caller signal, not the aborted attempt signal', async () => {
+  const original = globalThis.GM_xmlhttpRequest;
+  const controller = new AbortController();
+  let seenSignal;
+  const total = 3000;
+
+  globalThis.GM_xmlhttpRequest = (options) => {
+    const range = options.headers?.Range ?? '';
+    if (range === 'bytes=0-1') {
+      setTimeout(
+        () =>
+          options.onload({
+            status: 206,
+            responseHeaders: `content-type: video/mp4\r\ncontent-length: 2\r\ncontent-range: bytes 0-1/${total}`,
+            response: new ArrayBuffer(2),
+          }),
+        0,
+      );
+    } else {
+      setTimeout(
+        () =>
+          options.onload({
+            status: 403,
+            responseHeaders: '',
+            response: new ArrayBuffer(0),
+          }),
+        0,
+      );
+    }
+    return { abort() {} };
+  };
+
+  try {
+    await assert.rejects(
+      fetchArrayBuffer('https://example.test/videoplayback', {
+        contentLength: total,
+        chunkSize: 2000,
+        concurrency: 2,
+        media: true,
+        signal: controller.signal,
+        refreshUrl: (info) => {
+          seenSignal = info.signal;
+          return null;
+        },
+      }),
+    );
+  } finally {
+    restoreGM(original);
+  }
+
+  // The attempt aborts its own workers when a chunk fails; that signal must
+  // not cancel the player request, which is shared and outlives the attempt.
+  assert.equal(seenSignal, controller.signal);
+});

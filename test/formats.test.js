@@ -8,6 +8,7 @@ import {
   selectProgressiveFormats,
   selectProgressiveGroups,
   selectAdaptivePair,
+  selectAdaptivePairs,
   selectAdaptiveAudioTracks,
   selectAudioTrackChoices,
   maxVideoHeight,
@@ -631,5 +632,88 @@ test('mergeStreamingData keeps tracks that only one client signed', () => {
   assert.deepEqual(
     merged.adaptiveFormats.map((format) => format.audioTrack?.id ?? ''),
     ['', 'en-US.4', 'de.2'],
+  );
+});
+
+test('selectAdaptivePairs keeps the best H.264 video at every height', () => {
+  const pairs = selectAdaptivePairs(
+    {
+      adaptiveFormats: [
+        {
+          itag: 137,
+          mimeType: 'video/mp4; codecs="avc1.640028"',
+          height: 1080,
+          url: 'https://example.test/137',
+          bitrate: 4000000,
+        },
+        {
+          itag: 136,
+          mimeType: 'video/mp4; codecs="avc1.4d401f"',
+          height: 720,
+          url: 'https://example.test/136',
+          bitrate: 2000000,
+        },
+        {
+          itag: 247,
+          mimeType: 'video/webm; codecs="vp9"',
+          height: 720,
+          url: 'https://example.test/247',
+          bitrate: 2500000,
+        },
+        {
+          itag: 135,
+          mimeType: 'video/mp4; codecs="avc1.4d401e"',
+          height: 480,
+          url: 'https://example.test/135-low',
+          bitrate: 800000,
+        },
+        {
+          itag: 135,
+          mimeType: 'video/mp4; codecs="avc1.4d401e"',
+          height: 480,
+          url: 'https://example.test/135-high',
+          bitrate: 1200000,
+        },
+        {
+          itag: 134,
+          mimeType: 'video/mp4; codecs="avc1.4d401e"',
+          height: 360,
+          url: 'https://example.test/134',
+          bitrate: 600000,
+        },
+        {
+          itag: 140,
+          mimeType: 'audio/mp4; codecs="mp4a.40.2"',
+          bitrate: 128000,
+          url: 'https://example.test/140',
+        },
+      ],
+    },
+    720,
+  );
+
+  // 1080p is above the cap and the VP9 track cannot be remuxed.
+  assert.deepEqual(
+    pairs.map((pair) => pair.video.height),
+    [720, 480, 360],
+  );
+  // Two H.264 tracks share the 480p itag; the higher bitrate wins.
+  assert.equal(pairs[1].video.url, 'https://example.test/135-high');
+  assert.equal(pairs[0].audio.itag, 140);
+});
+
+test('selectAdaptivePairs needs a playable audio track', () => {
+  assert.deepEqual(
+    selectAdaptivePairs({
+      adaptiveFormats: [
+        {
+          itag: 136,
+          mimeType: 'video/mp4; codecs="avc1.4d401f"',
+          height: 720,
+          url: 'https://example.test/136',
+        },
+      ],
+    }),
+    [],
   );
 });

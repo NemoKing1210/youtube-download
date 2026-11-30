@@ -8,10 +8,17 @@ import {
   clearPlayerCache,
   countPlayableVideoFormats,
   ensurePlayableStreamingData,
+  getPlayerResponse,
   needsAlternateStreamingData,
   pickAdaptivePairFormats,
   pickPlayableUrl,
+  refreshStreamUrl,
+  userAgentForUrl,
 } from '../src/core/player.js';
+import {
+  clearMediaUrls,
+  potFor,
+} from '../src/core/media.js';
 
 const avc = (itag, height, url, extra = {}) => ({
   itag,
@@ -243,6 +250,25 @@ test('the page visitor id is attached to fallback requests', () => {
   assert.equal('visitorData' in JSON.parse(without.body).context.client, false);
 });
 
+test('fallback requests can use the page region and language', () => {
+  const request = buildAlternateRequest(FALLBACK_CLIENTS[0], {
+    videoId: 'abc',
+    gl: 'RU',
+    hl: 'ru',
+  });
+
+  const client = JSON.parse(request.body).context.client;
+  assert.equal(client.gl, 'RU');
+  assert.equal(client.hl, 'ru');
+
+  // Without page values the client's own defaults still apply.
+  const defaults = JSON.parse(
+    buildAlternateRequest(FALLBACK_CLIENTS[0], { videoId: 'abc' }).body,
+  ).context.client;
+  assert.equal(defaults.gl, 'US');
+  assert.equal(defaults.hl, 'en');
+});
+
 test('pickPlayableUrl never substitutes another resolution for a video', () => {
   const streamingData = {
     adaptiveFormats: [avc(135, 480, 'https://example.test/135')],
@@ -434,18 +460,20 @@ test('needsAlternateStreamingData asks for help when a quality is still missing'
  * Run `body` with a fake fallback endpoint. Every request gets `response`,
  * and the calls are recorded so a test can assert whether a client was asked.
  */
-async function withAlternateClient(response, body) {
+async function withAlternateClient(response, body, config = {}) {
   const originalGM = globalThis.GM_xmlhttpRequest;
   const originalWindow = globalThis.window;
   const requests = [];
 
-  globalThis.window = { ytcfg: { get: () => undefined } };
+  globalThis.window = { ytcfg: { get: (key) => config[key] } };
   globalThis.GM_xmlhttpRequest = (options) => {
+    const call = requests.length;
     requests.push(JSON.parse(options.data));
+    const payload = typeof response === 'function' ? response(call) : response;
     options.onload({
       status: 200,
       responseHeaders: '',
-      response: JSON.stringify(response),
+      response: JSON.stringify(payload),
     });
     return { abort() {} };
   };
@@ -492,6 +520,112 @@ test('a playable page response is merged with a fallback client, not replaced', 
   });
 });
 
+test('fallback requests copy the page region and language', async () => {
+  const response = {
+    streamingData: {
+      formats: [],
+      adaptiveFormats: [avc(136, 720, 'https://example.test/136'), audio140],
+    },
+  };
+
+  await withAlternateClient(
+    response,
+    async (requests) => {
+      await ensurePlayableStreamingData('vid-locale', {
+        formats: [progressive360],
+        adaptiveFormats: [avc(136, 720, undefined)],
+      });
+
+      assert.equal(requests[0].context.client.gl, 'RU');
+      assert.equal(requests[0].context.client.hl, 'ru');
+    },
+    { GL: 'RU', HL: 'ru' },
+  );
+});
+
+test('formats from a fallback client keep its user agent', async () => {
+  const response = {
+    streamingData: {
+      formats: [],
+      adaptiveFormats: [avc(136, 720, 'https://example.test/136'), audio140],
+    },
+  };
+
+  await withAlternateClient(response, async () => {
+    await ensurePlayableStreamingData('vid-ua', {
+      formats: [progressive360],
+      adaptiveFormats: [avc(136, 720, undefined)],
+    });
+
+    // googlevideo refuses an adaptive URL fetched with the browser's UA: the
+    // media request has to name the client that signed the URL.
+    assert.equal(
+      userAgentForUrl('https://example.test/136'),
+      FALLBACK_CLIENTS[0].context.client.userAgent,
+    );
+    assert.equal(userAgentForUrl('https://example.test/unknown'), null);
+  });
+});
+
+test('a refreshed url remembers the user agent of the client that issued it', async () => {
+  const response = {
+    streamingData: {
+      formats: [],
+      adaptiveFormats: [
+        avc(136, 720, 'https://example.test/fresh-136'),
+        audio140,
+      ],
+    },
+  };
+
+  await withAlternateClient(response, async () => {
+    const url = await refreshStreamUrl('vid-ua-refresh', {
+      itag: 136,
+      mimeType: 'video/mp4',
+      height: 720,
+    });
+
+    assert.equal(url, 'https://example.test/fresh-136');
+    assert.equal(
+      userAgentForUrl(url),
+      FALLBACK_CLIENTS[0].context.client.userAgent,
+    );
+  });
+});
+
+test('a refused menu url sends the refresh to the next client', async () => {
+  const makeResponse = (call) => ({
+    streamingData: {
+      formats: [],
+      adaptiveFormats: [
+        avc(136, 720, `https://example.test/136-${call}`),
+        audio140,
+      ],
+    },
+  });
+
+  await withAlternateClient(makeResponse, async (requests) => {
+    await ensurePlayableStreamingData('vid-refused-menu', {
+      formats: [progressive360],
+      adaptiveFormats: [avc(136, 720, undefined)],
+    });
+
+    const fresh = await refreshStreamUrl(
+      'vid-refused-menu',
+      { itag: 136, mimeType: 'video/mp4', height: 720 },
+      { failed: 'https://example.test/136-0' },
+    );
+
+    // The menu URL was signed by the first client; asking that same client
+    // again only yields another dead URL. The refresh must move on.
+    assert.equal(fresh, 'https://example.test/136-1');
+    assert.equal(
+      requests[1].context.client.clientVersion,
+      FALLBACK_CLIENTS[1].context.client.clientVersion,
+    );
+  });
+});
+
 test('a complete page response does not ask other clients', async () => {
   await withAlternateClient({ streamingData: {} }, async (requests) => {
     const page = {
@@ -532,4 +666,48 @@ test('a page response without direct urls is still replaced by a fallback one', 
       ),
     );
   });
+});
+
+test('the page player response seeds a PO token for fallback streams', async () => {
+  const originalWindow = globalThis.window;
+  const originalDocument = globalThis.document;
+
+  globalThis.window = {
+    ytInitialPlayerResponse: {
+      videoDetails: { videoId: 'seed-video' },
+      streamingData: {
+        formats: [
+          {
+            itag: 18,
+            mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"',
+            height: 360,
+            url: 'https://rr1---sn-seed.googlevideo.com/videoplayback?id=o-seed&itag=18&n=SOLVED&pot=WEB_TOKEN',
+          },
+        ],
+        adaptiveFormats: [],
+      },
+    },
+  };
+  globalThis.document = { querySelector: () => null };
+  clearPlayerCache();
+  clearMediaUrls();
+
+  try {
+    const response = await getPlayerResponse('seed-video');
+    assert.ok(response);
+
+    assert.equal(
+      potFor(
+        'https://rr2---sn-alt.googlevideo.com/videoplayback?id=o-alt&itag=140&mime=audio%2Fmp4',
+      ),
+      'WEB_TOKEN',
+    );
+  } finally {
+    clearPlayerCache();
+    clearMediaUrls();
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
 });

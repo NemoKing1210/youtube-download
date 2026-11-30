@@ -9,7 +9,7 @@
 import { ERR, MAX_HEIGHT } from '../core/constants.js';
 import { debug, logInfo, logWarn, makeError } from '../core/log.js';
 import { fetchMediaArrayBuffer } from '../core/media.js';
-import { fetchAdaptivePair, refreshStreamUrl } from '../core/player.js';
+import { fetchAdaptivePair, refreshStreamUrl, userAgentForUrl } from '../core/player.js';
 import { saveArrayBuffer, saveBlob } from '../core/download.js';
 import { remuxToMp4 } from '../core/remux.js';
 import { currentLocale, t } from '../i18n/index.js';
@@ -18,7 +18,7 @@ import {
   formatOptionLabel,
   pickAudioFormat,
   resolveStreamUrl,
-  selectAdaptivePair,
+  selectAdaptivePairs,
   selectAudioTrackChoices,
   selectProgressiveGroups,
 } from '../utils/formats.js';
@@ -92,6 +92,16 @@ function refreshFor(ctx, format) {
 }
 
 /**
+ * googlevideo checks that a fallback-issued URL is fetched with the client's
+ * own User-Agent; with the browser's UA the range is cut after a few bytes
+ * and the next one is refused with 403.
+ */
+function mediaHeadersFor(url) {
+  const userAgent = userAgentForUrl(url);
+  return userAgent ? { 'User-Agent': userAgent } : {};
+}
+
+/**
  * Download one muxed progressive file and save it as-is. `track` carries the
  * chosen language so a refused progressive URL still merges the same dub.
  */
@@ -116,6 +126,7 @@ async function downloadProgressive(ctx, format, quality, api, track = null) {
     buffer = await fetchMediaArrayBuffer(url, {
       contentLength: Number(format.contentLength) || 0,
       signal: api?.signal,
+      headersForUrl: mediaHeadersFor,
       refreshUrl: refreshFor(ctx, format),
       onProgress: (ratio) =>
         api?.onProgress?.(0.02 + ratio * 0.93, 'status.downloading'),
@@ -300,6 +311,7 @@ export async function downloadMerged(
     audioBuffer = await fetchMediaArrayBuffer(audioUrl, {
       contentLength: Number(pair.audio.contentLength) || 0,
       signal: api?.signal,
+      headersForUrl: mediaHeadersFor,
       refreshUrl: refreshFor(ctx, pair.audio),
       onProgress: (ratio) =>
         api?.onProgress?.(mapMergeProgress('audio', ratio), 'status.downloading'),
@@ -335,6 +347,7 @@ export async function downloadMerged(
   const videoBuffer = await fetchMediaArrayBuffer(videoUrl, {
     contentLength: Number(pair.video.contentLength) || 0,
     signal: api?.signal,
+    headersForUrl: mediaHeadersFor,
     refreshUrl: refreshFor(ctx, pair.video),
     onProgress: (ratio) =>
       api?.onProgress?.(mapMergeProgress('video', ratio), 'status.downloading'),
@@ -440,6 +453,7 @@ async function downloadAudio(ctx, format, api) {
   const buffer = await fetchMediaArrayBuffer(url, {
     contentLength: Number(format.contentLength) || 0,
     signal: api?.signal,
+    headersForUrl: mediaHeadersFor,
     refreshUrl: refreshFor(ctx, format),
     onProgress: (ratio) => api?.onProgress?.(0.02 + ratio * 0.93, 'status.downloading'),
   });
@@ -528,7 +542,7 @@ export default {
       MAX_HEIGHT,
       currentLocale(),
     );
-    const pair = selectAdaptivePair(streamingData, MAX_HEIGHT, currentLocale());
+    const pairs = selectAdaptivePairs(streamingData, MAX_HEIGHT, currentLocale());
     const audioTracks = selectAudioTrackChoices(
       streamingData,
       currentLocale(),
@@ -552,6 +566,7 @@ export default {
         label: track.label,
         direct: Boolean(resolveStreamUrl(track.format)),
       })),
+      mergeHeights: pairs.map((pair) => Number(pair.video.height) || 0),
     });
 
     // A disabled (ciphered) stream must not suppress a playable merge at the
@@ -566,15 +581,28 @@ export default {
 
     const items = [];
 
-    // A merged stream is only offered when this height has no playable
-    // progressive twin.
-    if (pair && !playableProgressiveHeights.has(Number(pair.video.height))) {
-      items.push(mergeItem(ctx, pair));
-    }
+    // A merged stream is offered at every adaptive height without a playable
+    // progressive twin: a 720p merge must not hide the 480p one. Rows are
+    // ordered by height, and a merge row comes before a disabled progressive
+    // row of the same height.
+    const videoItems = [
+      ...pairs
+        .filter(
+          (pair) =>
+            !playableProgressiveHeights.has(Number(pair.video.height)),
+        )
+        .map((pair) => ({
+          height: Number(pair.video.height) || 0,
+          item: mergeItem(ctx, pair),
+        })),
+      ...progressive.map((group) => ({
+        height: group.height,
+        item: progressiveItem(ctx, group, audioTracks),
+      })),
+    ];
 
-    for (const group of progressive) {
-      items.push(progressiveItem(ctx, group, audioTracks));
-    }
+    videoItems.sort((a, b) => b.height - a.height);
+    items.push(...videoItems.map((entry) => entry.item));
 
     if (audio) {
       items.push(audioItem(ctx, audio, audioTracks));

@@ -26,6 +26,7 @@ const POT_TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_ENTRIES = 40;
 const RETRY_DELAY_MS = 700;
 const POT_WAIT_MS = 1500;
+const MAX_FRESH_URLS = 3;
 const CHUNK_PARAMS = ['range', 'rn', 'rbum'];
 const MEDIA_HEADERS = Object.freeze({ Referer: 'https://www.youtube.com/' });
 
@@ -123,6 +124,20 @@ function logChunkParams(rawUrl, parsed) {
   });
 }
 
+/** Store a PO token on its own: it belongs to the video, not to one stream. */
+function rememberToken(identity, pot, videoId, now) {
+  const duplicate = entries.findIndex(
+    (candidate) =>
+      candidate.pot === pot &&
+      !candidate.url &&
+      candidate.videoId === (videoId || null),
+  );
+  if (duplicate >= 0) entries.splice(duplicate, 1);
+
+  entries.push({ ...identity, videoId: videoId || null, url: null, pot, at: now });
+  while (entries.length > MAX_ENTRIES) entries.shift();
+}
+
 /** Remember a media request the page made, with its URL and token. */
 export function rememberMediaUrl(rawUrl, now = Date.now(), videoId = currentVideoId()) {
   const url = parseUrl(rawUrl);
@@ -137,17 +152,12 @@ export function rememberMediaUrl(rawUrl, now = Date.now(), videoId = currentVide
   // format of this video.
   if (!identity.itag || isSabr(url)) {
     if (!pot) return;
-
-    const duplicate = entries.findIndex(
-      (candidate) =>
-        candidate.pot === pot &&
-        !candidate.url &&
-        candidate.videoId === (videoId || null),
-    );
-    if (duplicate >= 0) entries.splice(duplicate, 1);
-
-    entries.push({ ...identity, videoId: videoId || null, url: null, pot, at: now });
-    while (entries.length > MAX_ENTRIES) entries.shift();
+    rememberToken(identity, pot, videoId, now);
+    logInfo('captured media token', {
+      sabr: isSabr(url),
+      itag: identity.itag || null,
+      videoId: videoId || null,
+    });
     return;
   }
 
@@ -179,6 +189,49 @@ export function rememberMediaUrl(rawUrl, now = Date.now(), videoId = currentVide
   entries.push(entry);
 
   while (entries.length > MAX_ENTRIES) entries.shift();
+}
+
+/**
+ * Pull a PO token out of a player response before the player has asked for
+ * any media. A paused video may not have hit googlevideo yet, so a signed URL
+ * in the response is then the only place a token can come from. Only the
+ * token is kept: the response URL itself was never tested, and the token is
+ * reused for every format of the video, including fallback clients' URLs.
+ */
+export function rememberStreamingDataToken(
+  streamingData,
+  videoId = currentVideoId(),
+  now = Date.now(),
+) {
+  const formats = [
+    ...(Array.isArray(streamingData?.formats) ? streamingData.formats : []),
+    ...(Array.isArray(streamingData?.adaptiveFormats)
+      ? streamingData.adaptiveFormats
+      : []),
+  ];
+
+  const urls = formats
+    .map((format) => format?.url)
+    .filter((url) => typeof url === 'string' && url);
+
+  if (typeof streamingData?.serverAbrStreamingUrl === 'string') {
+    urls.push(streamingData.serverAbrStreamingUrl);
+  }
+
+  let captured = 0;
+
+  for (const rawUrl of urls) {
+    const url = parseUrl(rawUrl);
+    const pot = url?.searchParams.get('pot');
+    if (!url || !pot) continue;
+
+    rememberToken(identityOf(url), pot, videoId, now);
+    captured += 1;
+  }
+
+  if (captured > 0) {
+    logInfo('player response pot captured', { videoId, tokens: captured });
+  }
 }
 
 /** The player's own URL for the same stream, while it is still fresh. */
@@ -265,7 +318,10 @@ export function mediaRequestUrls(rawUrl, now = Date.now()) {
   urls.push(raw);
 
   const pot = potFor(rawUrl, now);
-  if (pot) urls.push(applyPot(raw, pot));
+  if (pot) {
+    logInfo('media url uses captured pot', { url: urlInfo(raw) });
+    urls.push(applyPot(raw, pot));
+  }
 
   return [...new Set(urls)];
 }
@@ -410,7 +466,7 @@ function wait(ms, signal) {
  * Only an explicit abort stops the chain.
  */
 export async function fetchMediaArrayBuffer(url, options = {}) {
-  const { signal, refreshUrl, ...rest } = options;
+  const { signal, refreshUrl, headersForUrl, ...rest } = options;
   let refreshCalls = 0;
   let emptyRefreshes = 0;
 
@@ -468,7 +524,16 @@ export async function fetchMediaArrayBuffer(url, options = {}) {
     return undefined;
   };
 
-  const viaRequest = (candidate) => fetchArrayBuffer(candidate, mediaOptions);
+  const requestOptions = (candidate) => ({
+    ...mediaOptions,
+    headers: {
+      ...mediaOptions.headers,
+      ...(typeof headersForUrl === 'function' ? headersForUrl(candidate) : {}),
+    },
+  });
+
+  const viaRequest = (candidate) =>
+    fetchArrayBuffer(candidate, requestOptions(candidate));
   const viaPage = (candidate) =>
     fetchArrayBufferPage(candidate, { ...options, media: true });
 
@@ -489,15 +554,25 @@ export async function fetchMediaArrayBuffer(url, options = {}) {
   // A fresh player response only helps when the URL itself was rejected;
   // for a flaky connection it would just add another failing request.
   if (denied && typeof refreshUrl === 'function') {
-    let fresh = null;
-    try {
-      fresh = await refresh({ signal, failed: lastCandidate });
-    } catch (error) {
-      debug('stream refresh failed', error?.status ?? error?.message);
-      if (signal?.aborted) throw error;
-    }
+    // A fresh URL can be as dead as the one it replaced. Every refresh starts
+    // after the client that signed the failed URL, so a few rounds walk the
+    // remaining clients without asking the user to retry.
+    const tried = new Set();
 
-    if (fresh) {
+    for (let round = 0; round < MAX_FRESH_URLS; round += 1) {
+      const failed = lastCandidate;
+      let fresh = null;
+      try {
+        fresh = await refresh({ signal, failed });
+      } catch (error) {
+        debug('stream refresh failed', error?.status ?? error?.message);
+        if (signal?.aborted) throw error;
+        break;
+      }
+
+      if (!fresh || tried.has(fresh)) break;
+      tried.add(fresh);
+
       // A refreshed URL is usually from another client, so its own role is
       // the best chance; tokens captured from the page go after it.
       const freshUrls = [
@@ -510,6 +585,9 @@ export async function fetchMediaArrayBuffer(url, options = {}) {
 
       value = await tryAll(viaPage, freshUrls, 'fresh-page');
       if (value) return value;
+
+      // A network failure is not a dead client: stop instead of sweeping.
+      if (lastError?.status !== 401 && lastError?.status !== 403) break;
     }
   }
 

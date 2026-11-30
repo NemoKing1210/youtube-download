@@ -301,12 +301,14 @@ export function pickAudioFormat(streamingData) {
 }
 
 /**
- * Best playable pair for in-browser remuxing.
+ * One playable pair per adaptive height, highest first, for in-browser
+ * remuxing.
  *
  * Remuxing only supports H.264/AAC in MP4 (mp4box sample entries avc1/mp4a),
- * so a pair is returned only when a matching video track exists.
+ * so a height without a matching video track is omitted. The same audio
+ * tracks serve every height, so only the video track is grouped.
  */
-export function selectAdaptivePair(
+export function selectAdaptivePairs(
   streamingData,
   maxHeight = 720,
   preferredLanguage = '',
@@ -316,27 +318,54 @@ export function selectAdaptivePair(
     ? streamingData.adaptiveFormats
     : [];
 
-  const video = formats
-    .filter(
-      (format) =>
-        isVideo(format) &&
-        isMp4(format) &&
-        isAvc(format) &&
-        isPlayable(format) &&
-        heightOf(format) > 0 &&
-        heightOf(format) <= maxHeight,
-    )
-    .sort((a, b) => heightOf(b) - heightOf(a) || bitrateOf(b) - bitrateOf(a))[0];
-
   const audios = selectAdaptiveAudioTracks(
     streamingData,
     preferredLanguage,
     preferredTrackId,
   );
+  if (audios.length === 0) return [];
 
-  return video && audios.length > 0
-    ? { video, audio: audios[0].format, audios }
-    : null;
+  const videos = new Map();
+
+  for (const format of formats) {
+    const height = heightOf(format);
+    if (
+      !isVideo(format) ||
+      !isMp4(format) ||
+      !isAvc(format) ||
+      !isPlayable(format) ||
+      height <= 0 ||
+      height > maxHeight
+    ) {
+      continue;
+    }
+
+    const current = videos.get(height);
+    if (!current || bitrateOf(format) > bitrateOf(current)) {
+      videos.set(height, format);
+    }
+  }
+
+  return [...videos.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([, video]) => ({ video, audio: audios[0].format, audios }));
+}
+
+/** Best playable pair for in-browser remuxing; null when there is none. */
+export function selectAdaptivePair(
+  streamingData,
+  maxHeight = 720,
+  preferredLanguage = '',
+  preferredTrackId = '',
+) {
+  return (
+    selectAdaptivePairs(
+      streamingData,
+      maxHeight,
+      preferredLanguage,
+      preferredTrackId,
+    )[0] ?? null
+  );
 }
 
 /** Highest video height the response names at or below the menu's cap. */

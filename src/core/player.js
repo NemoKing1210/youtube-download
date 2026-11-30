@@ -10,6 +10,7 @@
 import { ERR, MAX_HEIGHT, SEL } from './constants.js';
 import { debug, logInfo, logWarn, makeError, urlInfo } from './log.js';
 import { fetchJson, fetchText } from './http.js';
+import { rememberStreamingDataToken } from './media.js';
 import {
   getPageDescriptor,
   maxPlayableHeight,
@@ -29,7 +30,38 @@ const refreshCache = new Map();
 const preferredClient = new Map();
 /** Which client issued a URL, so a refused one is not asked for again. */
 const issuedUrls = new Map();
+/** googlevideo checks that a fallback URL is fetched with its client's UA. */
+const userAgents = new Map();
 const MAX_ISSUED_URLS = 60;
+const URL_NOISE_PARAMS = ['pot', 'range', 'rn', 'rbum'];
+
+function mediaUrlKey(raw) {
+  try {
+    const url = new URL(raw);
+    for (const name of URL_NOISE_PARAMS) url.searchParams.delete(name);
+    return url.toString();
+  } catch {
+    return String(raw ?? '');
+  }
+}
+
+function rememberUrlUserAgent(raw, client) {
+  const userAgent = client?.context?.client?.userAgent;
+  if (!userAgent || typeof raw !== 'string' || !raw) return;
+
+  userAgents.set(mediaUrlKey(raw), userAgent);
+  while (userAgents.size > MAX_ISSUED_URLS) {
+    userAgents.delete(userAgents.keys().next().value);
+  }
+}
+
+/**
+ * The User-Agent a media URL must be fetched with, or null for a URL the
+ * page itself signed (the browser's own UA is right for those).
+ */
+export function userAgentForUrl(raw) {
+  return userAgents.get(mediaUrlKey(raw)) ?? null;
+}
 
 /**
  * Clients that still return direct (non-SABR) media URLs. They are used
@@ -38,11 +70,14 @@ const MAX_ISSUED_URLS = 60;
  *
  * The page plays through SABR, and most clients now answer with SABR stubs
  * too (iOS, for one, returns no direct URL at all). The clients below were
- * verified to return downloadable URLs: TVHTML5 needs no PO token (it uses
- * the user's cookies), while the mobile clients hand out URLs whose tokens
- * YouTube currently waives. Their versions and user agents follow yt-dlp's
- * client list; the request must name the same client in its context and in
- * its headers.
+ * verified to return downloadable URLs. TVHTML5 uses the session cookies but
+ * can answer UNPLAYABLE ("reload the page") when its own player JS challenge
+ * is not solved, which a userscript cannot do. The mobile clients hand out
+ * direct URLs; googlevideo serves them only when the media request carries
+ * the client's User-Agent, and some formats still need a PO token that only
+ * the player can mint. Their versions and user agents follow yt-dlp's client
+ * list; the request must name the same client in its context and in its
+ * headers.
  */
 export const FALLBACK_CLIENTS = Object.freeze([
   {
@@ -151,14 +186,18 @@ export const FALLBACK_CLIENTS = Object.freeze([
  * The exact request for one fallback client. The client name/version must
  * appear both in the context and in the request headers; the visitor id
  * ties the request to this browser's YouTube session. The user agent stays
- * in the context only: a userscript manager cannot be relied on to let a
- * script replace the browser's `User-Agent` header, and googlevideo does
- * not check it for these URLs.
+ * in the context here, but it is also remembered for the URLs this client
+ * returns: googlevideo refuses a media request that names another UA.
  */
-export function buildAlternateRequest(client, { videoId, apiKey, visitorData } = {}) {
+export function buildAlternateRequest(
+  client,
+  { videoId, apiKey, visitorData, gl, hl } = {},
+) {
   const clientContext = {
     ...client.context.client,
     ...(visitorData ? { visitorData } : {}),
+    ...(hl ? { hl } : {}),
+    ...(gl ? { gl } : {}),
   };
 
   const headers = {
@@ -474,6 +513,8 @@ async function requestAlternateStreamingData(videoId, client, { signal } = {}) {
     videoId,
     apiKey: readYtcfg('INNERTUBE_API_KEY'),
     visitorData: readYtcfg('VISITOR_DATA'),
+    gl: readYtcfg('GL'),
+    hl: readYtcfg('HL'),
   });
 
   for (const anonymous of alternateCookieModes(client)) {
@@ -490,6 +531,22 @@ async function requestAlternateStreamingData(videoId, client, { signal } = {}) {
       });
 
       const streamingData = json?.streamingData;
+      if (streamingData) {
+        const clientIndex = FALLBACK_CLIENTS.indexOf(client);
+        for (const format of [
+          ...(Array.isArray(streamingData.formats) ? streamingData.formats : []),
+          ...(Array.isArray(streamingData.adaptiveFormats)
+            ? streamingData.adaptiveFormats
+            : []),
+        ]) {
+          const raw = format?.url;
+          if (typeof raw !== 'string' || !raw) continue;
+          rememberUrlUserAgent(raw, client);
+          // A refused menu URL must send the refresh to the next client,
+          // not back to the one that signed this dead URL.
+          if (clientIndex >= 0) rememberIssued(raw, clientIndex);
+        }
+      }
       if (streamingData && countPlayableVideoFormats(streamingData) > 0) {
         logInfo('alternate client returned direct urls', {
           client: client.key,
@@ -503,6 +560,9 @@ async function requestAlternateStreamingData(videoId, client, { signal } = {}) {
         client: client.key,
         cookies: !anonymous,
         status: json?.playabilityStatus?.status ?? 'empty',
+        // YouTube explains UNPLAYABLE/LOGIN_REQUIRED here; it is the only
+        // clue for a region or age gate that hides the video from a client.
+        reason: String(json?.playabilityStatus?.reason ?? '').slice(0, 200) || null,
         formats: hasStreamEntries(streamingData),
       });
     } catch (error) {
@@ -611,8 +671,8 @@ export async function ensurePlayableStreamingData(videoId, streamingData, { sign
     : alternates[0];
 }
 
-function rememberIssued(url, index) {
-  issuedUrls.set(url, index);
+function rememberIssued(raw, index) {
+  issuedUrls.set(mediaUrlKey(raw), index);
   while (issuedUrls.size > MAX_ISSUED_URLS) {
     issuedUrls.delete(issuedUrls.keys().next().value);
   }
@@ -630,7 +690,7 @@ export async function refreshStreamUrl(videoId, target, { signal, failed } = {})
   if (!videoId) return null;
 
   const size = FALLBACK_CLIENTS.length;
-  const failedIndex = failed ? issuedUrls.get(failed) : undefined;
+  const failedIndex = failed ? issuedUrls.get(mediaUrlKey(failed)) : undefined;
   const start = Number.isInteger(failedIndex)
     ? (failedIndex + 1) % size
     : (preferredClient.get(videoId) ?? 0);
@@ -650,6 +710,7 @@ export async function refreshStreamUrl(videoId, target, { signal, failed } = {})
 
     preferredClient.set(videoId, index);
     rememberIssued(url, index);
+    rememberUrlUserAgent(url, client);
     logInfo('fresh stream url', {
       videoId,
       itag: target?.itag,
@@ -721,7 +782,7 @@ export async function fetchAdaptivePair(
   if (!videoId) return null;
 
   const size = FALLBACK_CLIENTS.length;
-  const failedIndex = failed ? issuedUrls.get(failed) : undefined;
+  const failedIndex = failed ? issuedUrls.get(mediaUrlKey(failed)) : undefined;
   const start = Number.isInteger(failedIndex)
     ? (failedIndex + 1) % size
     : (preferredClient.get(videoId) ?? 0);
@@ -785,6 +846,9 @@ export async function getPlayerResponse(videoId, { signal } = {}) {
     candidates.find((response) => response?.streamingData) ?? candidates[0] ?? null;
 
   if (chosen) {
+    // A paused page may not have requested media yet; its response URL can
+    // still carry the PO token the download will need.
+    rememberStreamingDataToken(chosen.streamingData, videoId);
     logInfo('player response found on the page', {
       videoId,
       candidates: candidates.length,
@@ -821,6 +885,8 @@ export async function getPlayerResponse(videoId, { signal } = {}) {
     title: fetched.videoDetails?.title ?? null,
   });
 
+  rememberStreamingDataToken(fetched.streamingData, videoId);
+
   const streamingData = await ensurePlayableStreamingData(
     videoId,
     fetched.streamingData,
@@ -840,4 +906,5 @@ export function clearPlayerCache() {
   refreshCache.clear();
   preferredClient.clear();
   issuedUrls.clear();
+  userAgents.clear();
 }
