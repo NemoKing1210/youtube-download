@@ -116,6 +116,7 @@ export function show(message, { type = 'info', code, timeout = 4200 } = {}) {
   while (stack.children.length > 4) stack.firstElementChild.remove();
 
   let closed = false;
+  let timer = 0;
   const close = () => {
     if (closed) return;
     closed = true;
@@ -123,7 +124,7 @@ export function show(message, { type = 'info', code, timeout = 4200 } = {}) {
     toast.classList.remove('is-visible');
     setTimeout(() => toast.remove(), 180);
   };
-  const timer = setTimeout(close, timeout);
+  timer = setTimeout(close, timeout);
 
   toast.addEventListener('click', close);
   requestAnimationFrame(() => toast.classList.add('is-visible'));

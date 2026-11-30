@@ -268,11 +268,12 @@ e ricarica; le righe `debug`/`info` vengono stampate anche in console.
 ```bash
 npm install
 npm run dev            # Vite + ricarica a caldo dello userscript
+npm run lint           # controlli statici (ESLint)
 npm test               # test unitari e di integrazione (node:test)
 npm run check:i18n     # tutti i dizionari corrispondono alle chiavi inglesi
 npm run check:version  # versione in constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES corrisponde ai pacchetti installati
-npm run build          # dist/ + una copia nella radice del repository
+npm run build          # lint + dist/ + una copia nella radice del repository
 npm run verify:artifacts
 npm run ci             # tutto quanto sopra, in ordine
 ```

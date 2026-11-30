@@ -259,11 +259,12 @@ Konsolda daha fazla ayrıntı için `localStorage.setItem('yd_debug', '1')`
 ```bash
 npm install
 npm run dev            # Userscript için Vite + sıcak yeniden yükleme
+npm run lint           # statik kontroller (ESLint)
 npm test               # birim ve entegrasyon testleri (node:test)
 npm run check:i18n     # tüm sözlükler İngilizce anahtarlarla eşleşir
 npm run check:version  # constants/package.json/package-lock içindeki sürüm
 npm run check:licenses # THIRD_PARTY_LICENSES kurulu paketlerle eşleşir
-npm run build          # dist/ + depo kökünde bir kopya
+npm run build          # lint + dist/ + depo kökünde bir kopya
 npm run verify:artifacts
 npm run ci             # yukarıdakilerin tümü sırayla
 ```

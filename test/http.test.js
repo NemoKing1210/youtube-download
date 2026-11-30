@@ -548,3 +548,213 @@ test('fetchArrayBufferPage rejects a stream cut short of Content-Length', async 
     globalThis.fetch = original;
   }
 });
+
+/** A 206 response for the range in `options`, carrying `body`. */
+function replyRange(options, status, body, total) {
+  const [start] = options.headers.Range.slice('bytes='.length)
+    .split('-')
+    .map(Number);
+  options.onload({
+    status,
+    responseHeaders:
+      status === 206
+        ? `content-type: audio/mp4\r\ncontent-length: ${body.byteLength}\r\ncontent-range: bytes ${start}-${start + body.byteLength - 1}/${total}`
+        : '',
+    response: body,
+  });
+}
+
+test('a failed chunk stops the sibling workers instead of leaving them downloading', async () => {
+  const original = globalThis.GM_xmlhttpRequest;
+  const total = 4000;
+  const requests = [];
+  let refreshes = 0;
+
+  globalThis.GM_xmlhttpRequest = (options) => {
+    const range = options.headers?.Range;
+    requests.push(range);
+    const [start] = range.slice('bytes='.length).split('-').map(Number);
+
+    setTimeout(
+      () => {
+        if (range === 'bytes=0-1') {
+          replyRange(options, 206, new Uint8Array(2), total);
+        } else if (start === 0) {
+          // The first chunk fails for good: a network error is not refreshed.
+          options.onerror();
+        } else {
+          // Every other chunk is refused, and so is every fresh URL.
+          replyRange(options, 403, new Uint8Array(0), total);
+        }
+      },
+      5,
+    );
+
+    return { abort() {} };
+  };
+
+  try {
+    await assert.rejects(() =>
+      fetchArrayBuffer('https://example.test/videoplayback', {
+        contentLength: total,
+        chunkSize: 1000,
+        concurrency: 4,
+        media: true,
+        refreshUrl: async () => {
+          refreshes += 1;
+          return `https://example.test/fresh-${refreshes}`;
+        },
+      }),
+    );
+
+    // Workers that were not the failing one used to keep refreshing and
+    // requesting ranges after the attempt had already failed.
+    const issued = requests.length;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 150);
+    });
+    assert.equal(
+      requests.length,
+      issued,
+      `requests continued after the failure: ${requests.slice(issued).join(', ')}`,
+    );
+    assert.ok(refreshes <= 4, `refreshed ${refreshes} times after one failed chunk`);
+  } finally {
+    restoreGM(original);
+  }
+});
+
+test('a non-media download still falls back to a plain request after a failed chunk', async () => {
+  const original = globalThis.GM_xmlhttpRequest;
+  const file = new Uint8Array(3000).map((_, index) => index % 251);
+  let plainRequests = 0;
+
+  globalThis.GM_xmlhttpRequest = (options) => {
+    if (!options.headers?.Range) {
+      plainRequests += 1;
+      const body = file.slice().buffer;
+      setTimeout(
+        () => options.onload({ status: 200, responseHeaders: '', response: body }),
+        0,
+      );
+      return { abort() {} };
+    }
+
+    setTimeout(
+      () =>
+        options.onload({
+          status: 403,
+          responseHeaders: '',
+          response: new Uint8Array(0),
+        }),
+      0,
+    );
+    return { abort() {} };
+  };
+
+  try {
+    const buffer = await fetchArrayBuffer('https://example.test/file', {
+      contentLength: file.length,
+      chunkSize: 1000,
+    });
+
+    assert.deepEqual(new Uint8Array(buffer), file);
+    assert.equal(plainRequests, 1);
+  } finally {
+    restoreGM(original);
+  }
+});
+
+test('fresh URLs that never serve a byte fail fast instead of refreshing forever', async () => {
+  const original = globalThis.GM_xmlhttpRequest;
+  const total = 3000;
+  let refreshes = 0;
+
+  globalThis.GM_xmlhttpRequest = (options) => {
+    const range = options.headers?.Range;
+    setTimeout(() => {
+      if (range === 'bytes=0-1') replyRange(options, 206, new Uint8Array(2), total);
+      else replyRange(options, 403, new Uint8Array(0), total);
+    }, 0);
+    return { abort() {} };
+  };
+
+  try {
+    await assert.rejects(
+      () =>
+        fetchArrayBuffer('https://example.test/videoplayback', {
+          contentLength: total,
+          chunkSize: 10000,
+          concurrency: 1,
+          media: true,
+          refreshUrl: async () => {
+            refreshes += 1;
+            return `https://example.test/fresh-${refreshes}`;
+          },
+        }),
+      (error) => error.status === 403,
+    );
+    // maxRefreshes alone would allow four sweeps of every fallback client;
+    // none of them can ever work if no range served a byte.
+    assert.ok(refreshes <= 3, `refreshed ${refreshes} times without any progress`);
+  } finally {
+    restoreGM(original);
+  }
+});
+
+test('chunks refused at the same time share one refresh', async () => {
+  const original = globalThis.GM_xmlhttpRequest;
+  const file = new Uint8Array(3000).map((_, index) => index % 251);
+  const oldUrl = 'https://example.test/old';
+  const newUrl = 'https://example.test/new';
+  let refreshes = 0;
+  let refused = [];
+
+  globalThis.GM_xmlhttpRequest = (options) => {
+    const range = options.headers?.Range;
+
+    if (range === 'bytes=0-1') {
+      setTimeout(() => replyRange(options, 206, new Uint8Array(2), file.length), 0);
+      return { abort() {} };
+    }
+
+    if (options.url === oldUrl) {
+      refused.push(() => replyRange(options, 403, new Uint8Array(0), file.length));
+      // Answer only once every chunk is waiting, so the refusals coincide.
+      if (refused.length === 3) {
+        const all = refused;
+        refused = [];
+        setTimeout(() => {
+          for (const reply of all) reply();
+        }, 0);
+      }
+      return { abort() {} };
+    }
+
+    const [start, end] = range.slice('bytes='.length).split('-').map(Number);
+    const slice = file.slice(start, end + 1);
+    setTimeout(() => replyRange(options, 206, slice, file.length), 0);
+    return { abort() {} };
+  };
+
+  try {
+    const buffer = await fetchArrayBuffer(oldUrl, {
+      contentLength: file.length,
+      chunkSize: 1000,
+      concurrency: 3,
+      media: true,
+      refreshUrl: async () => {
+        refreshes += 1;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        });
+        return newUrl;
+      },
+    });
+
+    assert.deepEqual(new Uint8Array(buffer), file);
+    assert.equal(refreshes, 1);
+  } finally {
+    restoreGM(original);
+  }
+});

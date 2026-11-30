@@ -71,6 +71,8 @@ export default {
   'error.clipboard': 'Impossibile copiare l’immagine negli appunti',
   'error.network': 'Il download non è riuscito. Controlla la connessione e riprova',
   'error.denied': 'YouTube ha rifiutato questo download (HTTP 403). Prova un’altra qualità o ricarica la pagina',
+  'error.trackUnavailable':
+    'La traccia audio selezionata non è disponibile. Il download è stato interrotto',
   'error.mux': 'Impossibile unire le tracce video e audio',
   'error.noVideo': 'L’elemento video non è ancora pronto',
   'error.save': 'Il browser non è riuscito a salvare il file',

@@ -71,6 +71,8 @@ export default {
   'error.clipboard': 'Görüntü panoya kopyalanamadı',
   'error.network': 'İndirme başarısız oldu. Bağlantınızı kontrol edip tekrar deneyin',
   'error.denied': 'YouTube bu indirmeyi reddetti (HTTP 403). Başka bir kalite deneyin veya sayfayı yenileyin',
+  'error.trackUnavailable':
+    'Seçilen ses parçası kullanılamıyor. İndirme durduruldu',
   'error.mux': 'Video ve ses parçaları birleştirilemedi',
   'error.noVideo': 'Video öğesi henüz hazır değil',
   'error.save': 'Tarayıcı dosyayı kaydedemedi',

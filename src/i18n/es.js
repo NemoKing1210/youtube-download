@@ -71,6 +71,8 @@ export default {
   'error.clipboard': 'No se pudo copiar la imagen al portapapeles',
   'error.network': 'La descarga falló. Comprueba tu conexión y reinténtalo',
   'error.denied': 'YouTube rechazó esta descarga (HTTP 403). Prueba otra calidad o recarga la página',
+  'error.trackUnavailable':
+    'La pista de audio seleccionada no está disponible. La descarga se detuvo',
   'error.mux': 'No se pudieron unir las pistas de vídeo y audio',
   'error.noVideo': 'El elemento de vídeo aún no está listo',
   'error.save': 'El navegador no pudo guardar el archivo',

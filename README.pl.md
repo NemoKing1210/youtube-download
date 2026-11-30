@@ -260,11 +260,12 @@ wtedy też drukowane w konsoli. `warn`/`error` drukują się zawsze. Usuń klucz
 ```bash
 npm install
 npm run dev            # Vite + hot reload userscriptu
+npm run lint           # statyczne kontrole (ESLint)
 npm test               # testy jednostkowe i integracyjne (node:test)
 npm run check:i18n     # wszystkie słowniki zgodne z kluczami angielskimi
 npm run check:version  # wersja w constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES zgodne z zainstalowanymi pakietami
-npm run build          # dist/ + kopia w katalogu głównym repozytorium
+npm run build          # lint + dist/ + kopia w katalogu głównym repozytorium
 npm run verify:artifacts
 npm run ci             # wszystko powyżej po kolei
 ```

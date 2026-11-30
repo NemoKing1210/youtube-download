@@ -112,6 +112,17 @@ function withoutChunkParams(url) {
   return changed ? url.toString() : url.href;
 }
 
+/** Journal the fact that a URL carried per-chunk params, without values. */
+function logChunkParams(rawUrl, parsed) {
+  if (!parsed) return;
+  const present = CHUNK_PARAMS.filter((name) => parsed.searchParams.has(name));
+  if (present.length === 0) return;
+  logInfo('media url carried chunk params', {
+    url: urlInfo(rawUrl),
+    params: present,
+  });
+}
+
 /** Remember a media request the page made, with its URL and token. */
 export function rememberMediaUrl(rawUrl, now = Date.now(), videoId = currentVideoId()) {
   const url = parseUrl(rawUrl);
@@ -237,15 +248,24 @@ export function applyPot(url, pot) {
 export function mediaRequestUrls(rawUrl, now = Date.now()) {
   if (!rawUrl) return [];
 
+  // A URL can arrive from the player or from another client carrying the
+  // player's per-chunk parameters. `range` makes the server serve only that
+  // slice (the probe succeeds, the 2 MB chunk is cut short); `rn`/`rbum` are
+  // a spent budget. The captured URLs are already stripped in
+  // `rememberMediaUrl`, the freshly issued ones must be stripped here.
+  const parsed = parseUrl(rawUrl);
+  const raw = parsed ? withoutChunkParams(parsed) : rawUrl;
+  logChunkParams(rawUrl, parsed);
+
   const urls = [];
 
   const captured = capturedUrlFor(rawUrl, now);
   if (captured) urls.push(captured);
 
-  urls.push(rawUrl);
+  urls.push(raw);
 
   const pot = potFor(rawUrl, now);
-  if (pot) urls.push(applyPot(rawUrl, pot));
+  if (pot) urls.push(applyPot(raw, pot));
 
   return [...new Set(urls)];
 }
@@ -273,7 +293,7 @@ function installRequestHook() {
   try {
     const original = win.fetch;
     if (typeof original === 'function' && !patched.has(original)) {
-      const wrapper = function ydFetch(input, init) {
+      const wrapper = function ydFetch(input, _init) {
         try {
           rememberMediaUrl(typeof input === 'string' ? input : input?.url);
         } catch {
@@ -292,7 +312,7 @@ function installRequestHook() {
     const proto = win.XMLHttpRequest?.prototype;
     const original = proto?.open;
     if (typeof original === 'function' && !patched.has(original)) {
-      const wrapper = function ydOpen(method, url, async, user, password) {
+      const wrapper = function ydOpen(method, url, _async, _user, _password) {
         try {
           rememberMediaUrl(url);
         } catch {

@@ -7,7 +7,7 @@
  */
 
 import { ERR, MAX_HEIGHT } from '../core/constants.js';
-import { debug, logInfo, makeError } from '../core/log.js';
+import { debug, logInfo, logWarn, makeError } from '../core/log.js';
 import { fetchMediaArrayBuffer } from '../core/media.js';
 import { fetchAdaptivePair, refreshStreamUrl } from '../core/player.js';
 import { saveArrayBuffer, saveBlob } from '../core/download.js';
@@ -27,8 +27,10 @@ import {
 export function mapMergeProgress(phase, ratio) {
   const value = Math.min(1, Math.max(0, Number(ratio) || 0));
 
-  if (phase === 'video') return value * 0.45;
-  if (phase === 'audio') return 0.45 + value * 0.35;
+  // The audio track is fetched first: it is small, so an unavailable dub
+  // fails before the much larger video has been downloaded.
+  if (phase === 'audio') return value * 0.35;
+  if (phase === 'video') return 0.35 + value * 0.45;
   if (phase === 'mux') return 0.8 + value * 0.2;
   return value;
 }
@@ -61,6 +63,16 @@ function fileName(ctx, quality, ext) {
     ctx.settings?.fileNameTemplate,
     { title: ctx.title, quality },
     ext,
+  );
+}
+
+/** Save a muxed progressive file with the container its mime type implies. */
+function saveProgressiveBuffer(ctx, format, buffer, quality) {
+  const webm = /webm/i.test(format.mimeType || '');
+  saveArrayBuffer(
+    buffer,
+    webm ? 'video/webm' : 'video/mp4',
+    fileName(ctx, quality, webm ? 'webm' : 'mp4'),
   );
 }
 
@@ -140,12 +152,7 @@ async function downloadProgressive(ctx, format, quality, api, track = null) {
     bytes: buffer.byteLength,
   });
 
-  const webm = /webm/i.test(format.mimeType || '');
-  saveArrayBuffer(
-    buffer,
-    webm ? 'video/webm' : 'video/mp4',
-    fileName(ctx, quality, webm ? 'webm' : 'mp4'),
-  );
+  saveProgressiveBuffer(ctx, format, buffer, quality);
   api?.onProgress?.(1, 'status.done');
 }
 
@@ -193,12 +200,13 @@ function progressiveDubChoice(ctx, group, videoFormat, track, index) {
 
     async run(api) {
       // The muxed progressive file supplies the video; the chosen adaptive
-      // track replaces its default audio during the remux.
-      await downloadMerged(
+      // track replaces its default audio during the remux. If that track is
+      // unavailable, the download stops instead of switching languages.
+      return downloadMerged(
         ctx,
         { video: videoFormat, audio: audioFormat },
         api,
-        { height: group.height, quality },
+        { height: group.height, quality, requireAudioTrack: true },
       );
     },
   };
@@ -251,8 +259,18 @@ function progressiveItem(ctx, group, audioTracks = []) {
   };
 }
 
-/** Download an adaptive pair and remux it into one MP4. */
-async function downloadMerged(ctx, pair, api, { height, quality }) {
+/**
+ * Download an adaptive pair and remux it into one MP4. With `requireAudioTrack`
+ * the source video is a muxed progressive file and the chosen audio track is
+ * the whole point of the row: if it is unavailable, the download stops before
+ * the video is fetched instead of saving the file with another language.
+ */
+export async function downloadMerged(
+  ctx,
+  pair,
+  api,
+  { height, quality, requireAudioTrack = false } = {},
+) {
   const videoUrl = resolveStreamUrl(pair.video);
   if (!videoUrl) throw makeError(ERR.CIPHER);
 
@@ -275,6 +293,45 @@ async function downloadMerged(ctx, pair, api, { height, quality }) {
     audioBytes: Number(pair.audio.contentLength) || 0,
   });
 
+  // The audio track goes first: it is a few megabytes, while the video can
+  // be tens of them. An unavailable dub then fails before the big transfer.
+  let audioBuffer;
+  try {
+    audioBuffer = await fetchMediaArrayBuffer(audioUrl, {
+      contentLength: Number(pair.audio.contentLength) || 0,
+      signal: api?.signal,
+      refreshUrl: refreshFor(ctx, pair.audio),
+      onProgress: (ratio) =>
+        api?.onProgress?.(mapMergeProgress('audio', ratio), 'status.downloading'),
+    });
+  } catch (error) {
+    // A refusal means the track itself is unavailable. Only that case is
+    // reported as a track problem; a cancelled or flaky attempt stays a
+    // network error and is never mistaken for it.
+    if (
+      !requireAudioTrack ||
+      api?.signal?.aborted ||
+      !shouldFallbackToMerge(error)
+    ) {
+      throw error;
+    }
+
+    // The video is not downloaded at all: saving it with another audio track
+    // would silently hand the user a file in the wrong language.
+    logWarn('audio track unavailable, download stopped', {
+      videoId: ctx.videoId,
+      height,
+      audioItag: pair.audio.itag,
+      audioTrack: pair.audio.audioTrack?.id ?? null,
+      status: error?.status ?? null,
+    });
+
+    const unavailable = makeError(ERR.TRACK, error);
+    unavailable.status = error?.status ?? null;
+    throw unavailable;
+  }
+  logInfo('merge audio fetched', { bytes: audioBuffer.byteLength });
+
   const videoBuffer = await fetchMediaArrayBuffer(videoUrl, {
     contentLength: Number(pair.video.contentLength) || 0,
     signal: api?.signal,
@@ -283,15 +340,6 @@ async function downloadMerged(ctx, pair, api, { height, quality }) {
       api?.onProgress?.(mapMergeProgress('video', ratio), 'status.downloading'),
   });
   logInfo('merge video fetched', { bytes: videoBuffer.byteLength });
-
-  const audioBuffer = await fetchMediaArrayBuffer(audioUrl, {
-    contentLength: Number(pair.audio.contentLength) || 0,
-    signal: api?.signal,
-    refreshUrl: refreshFor(ctx, pair.audio),
-    onProgress: (ratio) =>
-      api?.onProgress?.(mapMergeProgress('audio', ratio), 'status.downloading'),
-  });
-  logInfo('merge audio fetched', { bytes: audioBuffer.byteLength });
 
   const blob = await remuxToMp4({
     videoBuffer,
@@ -326,6 +374,7 @@ function audioChoice(ctx, pair, track, { height, quality }, index) {
       await downloadMerged(ctx, { ...pair, audio: track.format }, api, {
         height,
         quality,
+        requireAudioTrack: true,
       });
     },
   };

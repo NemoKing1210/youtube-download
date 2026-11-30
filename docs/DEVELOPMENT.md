@@ -22,15 +22,17 @@ output.
 
 | Command | What it does |
 |---|---|
-| `npm install` | Installs the dev dependencies (`vite`, `vite-plugin-monkey`, `terser`) and the runtime dependency bundled into the script (`mp4box`). |
+| `npm install` | Installs the dev dependencies (`vite`, `vite-plugin-monkey`, `terser`, `eslint`, `globals`) and the runtime dependency bundled into the script (`mp4box`). |
 | `npm run dev` | Starts the Vite dev server. `vite-plugin-monkey` serves a live copy of the script (its URLs carry the `dev:` prefix) that a manager can install and keep updated while you edit `src/`. |
+| `npm run lint` | Runs ESLint over `src/`, `test/`, `scripts/` and `vite.config.js` with the recommended set plus runtime-correctness rules (undeclared names, unused code, shadowing, unsafe async patterns). Any violation fails the command and the build. |
 | `npm test` | Runs every `test/*.test.js` with the built-in `node:test` runner. |
 | `npm run check:i18n` | Fails when `src/i18n/en.js` and `src/i18n/ru.js` disagree on their key sets or contain empty values. |
 | `npm run check:version` | Fails when `VERSION` in `src/core/constants.js`, `package.json` and both `version` fields of `package-lock.json` differ. |
 | `npm run check:licenses` | Fails when `THIRD_PARTY_LICENSES` does not match the versions resolved in `package-lock.json` or misses a bundled package. |
-| `npm run build` | Runs `vite build` into `dist/`, then `node scripts/copy-dist.mjs` copies `dist/youtube-download.user.js` and `dist/youtube-download.meta.js` to the repository root. |
+| `npm run build` | Runs `npm run lint` first, then `vite build` into `dist/` and copies `dist/youtube-download.user.js` and `dist/youtube-download.meta.js` to the repository root. A lint error stops the build before Vite runs. |
+| `npm run build:assets` | The build without the lint gate (`vite build` + copy). Used by `ci` after its own lint step; do not call it directly to bypass a violation. |
 | `npm run verify:artifacts` | Hashes both root artifacts and the matching files in `dist/` (sha256) and fails when a pair differs — a byte-for-byte comparison. |
-| `npm run ci` | `test` → `check:i18n` → `check:version` → `check:licenses` → `build` → `verify:artifacts`. This is the exact gate GitHub Actions runs on every push and pull request to `main`. |
+| `npm run ci` | `lint` → `test` → `check:i18n` → `check:version` → `check:licenses` → `build:assets` → `verify:artifacts`. This is the exact gate GitHub Actions runs on every push and pull request to `main`. |
 
 `dist/` is git-ignored, but the two root userscript files are not, so a build
 that changes them is committed together with the source change. Never hand-edit

@@ -71,6 +71,8 @@ export default {
   'error.clipboard': 'Das Bild konnte nicht in die Zwischenablage kopiert werden',
   'error.network': 'Der Download ist fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut',
   'error.denied': 'YouTube hat diesen Download abgelehnt (HTTP 403). Wähle eine andere Qualität oder lade die Seite neu',
+  'error.trackUnavailable':
+    'Die ausgewählte Tonspur ist nicht verfügbar. Der Download wurde gestoppt',
   'error.mux': 'Video- und Audiospur konnten nicht zusammengeführt werden',
   'error.noVideo': 'Das Videoelement ist noch nicht bereit',
   'error.save': 'Der Browser konnte die Datei nicht speichern',

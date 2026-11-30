@@ -7,6 +7,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.5] - 2026-11-30
+
+### Changed
+
+- A row that requires a chosen audio track (a progressive dub or a merged
+  pair) now stops before the video is downloaded when that track is refused
+  with HTTP 403, and reports it as unavailable (`YD-3005`). Previously a
+  progressive row downloaded the video and saved it with its original audio —
+  a silent switch to a language the user did not pick — while merged rows
+  stopped anyway but showed the generic denial message. The audio track is
+  fetched first, so a refused language costs a few request attempts, not tens
+  of megabytes.
+
+### Removed
+
+- The "saved with the original audio" info toast (`toast.videoOriginalAudio`):
+  a refused track is an error now, not a fallback.
+
+## [1.8.4] - 2026-11-30
+
+### Fixed
+
+- A progressive video row whose dub was refused crashed with
+  `logWarn is not defined` instead of saving the file: the fallback branch used
+  a logger that was never imported. The muxed file is now saved with its
+  original audio as intended, with an info toast.
+- A regression test now runs that fallback branch end to end, so a broken
+  import in it can no longer pass the suite.
+
+## [1.8.3] - 2026-11-30
+
+### Added
+
+- A merged download now fetches the audio track before the video. The track is
+  a few megabytes while the video can be tens of them, so an unavailable
+  language fails before the large transfer has started.
+- If the selected language track cannot be downloaded, a progressive video row
+  now saves the file with its original audio and says so in the toast instead
+  of failing the whole download after the video was already fetched.
+
+### Fixed
+
+- Per-chunk range parameters (`range`, `rn`, `rbum`) are now stripped from
+  freshly issued media URLs too, not only from URLs captured from the player.
+  A URL carrying `range` serves only that slice: the one-byte probe can pass
+  while the first 2 MB chunk stalls after two bytes and the rest is refused
+  with 403.
+
+### Diagnostics
+
+- The log records when a media URL carried chunk-range parameters, and how
+  many bytes had arrived before a refused or failed range request.
+
+## [1.8.2] - 2026-11-30
+
+### Fixed
+
+- A failed Range chunk no longer leaves the other chunk workers running. When
+  one chunk of a media download failed, the rest kept requesting ranges and
+  asking the player for fresh URLs after the attempt had already given up —
+  a diagnostic log showed the refresh counter continuing past 28 for a single
+  8.9 MB audio track, with roughly 250 fallback-client requests in six
+  seconds. The first failure now cancels the remaining workers, while the
+  original error is still the one reported.
+- Chunks refused at the same moment now share one URL refresh instead of each
+  sweeping every fallback client. A fresh URL that never serves a byte is
+  counted as a dead client: after three such refreshes the download fails fast
+  with `YD-3004` instead of repeating the whole client sweep for every chunk.
+
 ## [1.8.1] - 2026-11-30
 
 ### Fixed

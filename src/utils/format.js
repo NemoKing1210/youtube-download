@@ -2,6 +2,8 @@
  * Pure formatting helpers. No DOM, no globals — safe to unit test in Node.
  */
 
+// Control characters cannot appear in a file name; the range is intentional.
+// eslint-disable-next-line no-control-regex
 const FORBIDDEN_FILENAME_CHARS = /[<>:"/\\|?*\u0000-\u001f]/g;
 
 /**

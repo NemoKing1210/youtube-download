@@ -71,6 +71,8 @@ export default {
   'error.clipboard': 'Impossible de copier l’image dans le presse-papiers',
   'error.network': 'Le téléchargement a échoué. Vérifiez votre connexion et réessayez',
   'error.denied': 'YouTube a refusé ce téléchargement (HTTP 403). Essayez une autre qualité ou rechargez la page',
+  'error.trackUnavailable':
+    "La piste audio sélectionnée n'est pas disponible. Le téléchargement a été arrêté",
   'error.mux': 'Impossible de fusionner les pistes vidéo et audio',
   'error.noVideo': 'L’élément vidéo n’est pas encore prêt',
   'error.save': 'Le navigateur n’a pas pu enregistrer le fichier',

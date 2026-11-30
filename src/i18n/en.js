@@ -71,6 +71,8 @@ export default {
   'error.clipboard': 'Could not copy the image to the clipboard',
   'error.network': 'The download failed. Check your connection and retry',
   'error.denied': 'YouTube refused this download (HTTP 403). Try another quality or reload the page',
+  'error.trackUnavailable':
+    'The selected audio track is unavailable. The download was stopped',
   'error.mux': 'Could not merge the video and audio tracks',
   'error.noVideo': 'The video element is not ready',
   'error.save': 'The browser could not save the file',

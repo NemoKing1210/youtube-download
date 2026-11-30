@@ -71,6 +71,8 @@ export default {
   'error.clipboard': 'Não foi possível copiar a imagem para a área de transferência',
   'error.network': 'O download falhou. Verifique sua conexão e tente novamente',
   'error.denied': 'O YouTube recusou este download (HTTP 403). Tente outra qualidade ou recarregue a página',
+  'error.trackUnavailable':
+    'A faixa de áudio selecionada não está disponível. O download foi interrompido',
   'error.mux': 'Não foi possível unir as faixas de vídeo e áudio',
   'error.noVideo': 'O elemento de vídeo ainda não está pronto',
   'error.save': 'O navegador não conseguiu salvar o arquivo',

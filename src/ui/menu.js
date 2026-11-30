@@ -1018,7 +1018,7 @@ function bindWindowEvents() {
     if (navs.length === 0) return;
 
     const index = navs.indexOf(root.activeElement);
-    let next = 0;
+    let next;
 
     if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = navs.length - 1;

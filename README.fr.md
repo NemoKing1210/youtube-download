@@ -282,11 +282,12 @@ Supprimez la clé avec `localStorage.removeItem('yd_debug')`.
 ```bash
 npm install
 npm run dev            # Vite + rechargement à chaud du userscript
+npm run lint           # vérifications statiques (ESLint)
 npm test               # tests unitaires et d’intégration (node:test)
 npm run check:i18n     # tous les dictionnaires correspondent aux clés anglaises
 npm run check:version  # version dans constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES correspond aux paquets installés
-npm run build          # dist/ + une copie à la racine du dépôt
+npm run build          # lint + dist/ + une copie à la racine du dépôt
 npm run verify:artifacts
 npm run ci             # tout ce qui précède, dans l’ordre
 ```

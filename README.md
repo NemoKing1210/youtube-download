@@ -259,11 +259,12 @@ Remove the key with `localStorage.removeItem('yd_debug')`.
 ```bash
 npm install
 npm run dev            # Vite + hot reload for the userscript
+npm run lint           # static checks (ESLint)
 npm test               # unit and integration tests (node:test)
 npm run check:i18n     # every dictionary matches the English keys
 npm run check:version  # version in constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES matches installed packages
-npm run build          # dist/ + a copy in the repository root
+npm run build          # lint + dist/ + a copy in the repository root
 npm run verify:artifacts
 npm run ci             # all of the above in order
 ```

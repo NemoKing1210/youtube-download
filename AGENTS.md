@@ -21,13 +21,14 @@
 | --- | --- |
 | `npm install` | Устанавливает зависимости |
 | `npm run dev` | Dev-сервер Vite для юзерскрипта |
+| `npm run lint` | ESLint (`recommended` + правила на ошибки рантайма) по `src/`, `test/`, `scripts/` и `vite.config.js`; предупреждений нет — только ошибки |
 | `npm test` | Все тесты (`node --test`, файлы в `test/`) |
 | `npm run check:i18n` | Паритет ключей en/ru |
 | `npm run check:version` | Совпадение версии в constants/package.json/package-lock |
 | `npm run check:licenses` | `THIRD_PARTY_LICENSES` совпадает с `package-lock.json` |
-| `npm run build` | Сборка в `dist/` + копия артефактов в корень |
+| `npm run build` | `npm run lint`, затем сборка в `dist/` + копия артефактов в корень (без линта — `npm run build:assets`) |
 | `npm run verify:artifacts` | sha256 корневых артефактов и `dist/` |
-| `npm run ci` | test → i18n → version → licenses → build → verify |
+| `npm run ci` | lint → test → i18n → version → licenses → build → verify |
 
 Перед завершением работы обязателен `npm run ci`. Он же — гейт GitHub Actions (`.github/workflows/ci.yml`) на каждый push и pull request в `main`.
 
@@ -58,6 +59,17 @@ Semver: patch — исправление, minor — новая возможно�
 - YouTube включает Trusted Types: `innerHTML`, `outerHTML` и `insertAdjacentHTML` запрещены. Строить DOM только узлами (`createElement`, `createElementNS`, `append`); для иконок есть `iconElement()`. Это проверяет `test/trusted-types.test.js`.
 - Комментарии и код — на английском; `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md` и `docs/ARCHITECTURE.md` — на русском; `README.md`, `CONTRIBUTING.md`, `docs/DEVELOPMENT.md`, `SECURITY.md` — на английском.
 - Не обходить `signatureCipher` и DRM: неподдерживаемые потоки отключаются с пояснением, а не «почти работают».
+
+## Самопроверка перед завершением
+
+Ошибка 1.8.4 (`logWarn is not defined` в ветке фолбэка) прошла сборку и smoke-тесты: необъявленное имя всплывает только при исполнении ветки. Чтобы это не повторилось:
+
+- Перечитать `git diff` целиком перед отчётом и перед `npm run ci`.
+- Каждое вызванное имя сверить с импортом или объявлением в том же файле. Это ловит `npm run lint` (`no-undef`), но `node --check`, Vite и smoke-тесты — нет.
+- Любая новая ветка (`catch`, фолбэк, отмена, disabled-путь) должна исполниться хотя бы в одном тесте. Если без браузера нельзя — стабилизировать `GM_xmlhttpRequest`, `fetch`, `document` и написать тест; ручная проверка — только для того, что действительно не выполняется в Node.
+- `npm run lint` обязателен перед завершением: он статически ловит вызов неимпортированного хелпера и опечатки в глобалах. Ошибка линтера — реальный `ReferenceError` в рантайме, а не шум.
+- `npm run build` сам запускает линт и падает **до** Vite при любом нарушении. Собирать в обход можно только через `npm run build:assets` — это разрешено лишь внутри `ci`, где линт уже прошёл.
+- Не писать «готово», пока новая ветка не подтверждена тестом или явной ручной проверкой в отчёте.
 
 ## Артефакты
 

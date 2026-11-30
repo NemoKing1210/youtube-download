@@ -261,11 +261,12 @@ YouTube віддає 720p лише як окремі доріжки відео H
 ```bash
 npm install
 npm run dev            # Vite + гаряче перезавантаження юзерскрипта
+npm run lint           # статичні перевірки (ESLint)
 npm test               # unit- та інтеграційні тести (node:test)
 npm run check:i18n     # усі словники збігаються з англійськими ключами
 npm run check:version  # версія в constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES збігається зі встановленими пакетами
-npm run build          # dist/ + копія в корені репозиторію
+npm run build          # lint, dist/ + копія в корені репозиторію
 npm run verify:artifacts
 npm run ci             # усе перелічене по порядку
 ```

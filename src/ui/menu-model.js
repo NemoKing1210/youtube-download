@@ -11,6 +11,7 @@ const ERROR_KEYS = Object.freeze({
   'YD-3002': 'error.network',
   'YD-3003': 'error.save',
   'YD-3004': 'error.denied',
+  'YD-3005': 'error.trackUnavailable',
   'YD-4101': 'error.capture',
   'YD-4102': 'error.clipboard',
   'YD-5101': 'error.mux',

@@ -313,14 +313,16 @@ test('a missing player response yields one disabled explanation item', () => {
 });
 
 test('mapMergeProgress is monotonic across download and merge phases', () => {
-  assert.equal(mapMergeProgress('video', 0), 0);
-  assert.equal(mapMergeProgress('video', 1), 0.45);
-  assert.equal(mapMergeProgress('audio', 0), 0.45);
-  assert.equal(mapMergeProgress('audio', 1), 0.8);
+  // The audio track is fetched first: it is small, so an unavailable dub
+  // fails before the much larger video has been downloaded.
+  assert.equal(mapMergeProgress('audio', 0), 0);
+  assert.equal(mapMergeProgress('audio', 1), 0.35);
+  assert.equal(mapMergeProgress('video', 0), 0.35);
+  assert.equal(mapMergeProgress('video', 1), 0.8);
   assert.equal(mapMergeProgress('mux', 0), 0.8);
   assert.equal(mapMergeProgress('mux', 1), 1);
 
-  assert.ok(mapMergeProgress('video', 0.5) < mapMergeProgress('video', 1));
+  assert.ok(mapMergeProgress('audio', 0.5) < mapMergeProgress('audio', 1));
   assert.ok(mapMergeProgress('unknown', 0.5) >= 0);
 });
 

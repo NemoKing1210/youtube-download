@@ -28,7 +28,7 @@ release steps live in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 git clone https://github.com/NemoKing1210/youtube-download.git
 cd youtube-download
 npm install
-npm run ci   # test + i18n + version + licenses + build + verify; must pass
+npm run ci   # lint + test + i18n + version + licenses + build + verify; must pass
 ```
 
 Installing the script for manual testing is covered in

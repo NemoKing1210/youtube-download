@@ -3,7 +3,7 @@
  * All DOM selectors live here so a YouTube markup change is a one-file fix.
  */
 
-export const VERSION = '1.8.1';
+export const VERSION = '1.8.5';
 export const MAX_HEIGHT = 720;
 
 export const STORAGE_KEY = 'yd_settings_v1';
@@ -22,6 +22,7 @@ export const ERR = Object.freeze({
   NETWORK: 'YD-3002',
   SAVE: 'YD-3003',
   DENIED: 'YD-3004',
+  TRACK: 'YD-3005',
   CAPTURE: 'YD-4101',
   CLIPBOARD: 'YD-4102',
   MUX: 'YD-5101',

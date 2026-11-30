@@ -71,6 +71,8 @@ export default {
   'error.clipboard': 'Nie udało się skopiować obrazu do schowka',
   'error.network': 'Pobieranie nie powiodło się. Sprawdź połączenie i spróbuj ponownie',
   'error.denied': 'YouTube odrzucił to pobieranie (HTTP 403). Wybierz inną jakość lub odśwież stronę',
+  'error.trackUnavailable':
+    'Wybrana ścieżka audio jest niedostępna. Pobieranie zostało zatrzymane',
   'error.mux': 'Nie udało się połączyć ścieżek wideo i dźwięku',
   'error.noVideo': 'Element wideo nie jest jeszcze gotowy',
   'error.save': 'Przeglądarka nie mogła zapisać pliku',

@@ -16,8 +16,9 @@ const file = read('THIRD_PARTY_LICENSES');
 
 // Bundled into youtube-download.user.js at build time.
 const BUNDLED = ['mp4box'];
-// Only used to build; never shipped. Their notices are kept for completeness.
-const BUILD = ['vite', 'vite-plugin-monkey', 'terser'];
+// Only used to build, lint or test; never shipped. Their notices are kept for
+// completeness.
+const BUILD = ['vite', 'vite-plugin-monkey', 'terser', 'eslint', '@eslint/js', 'globals'];
 
 const direct = [
   ...Object.keys(lock.packages['']?.dependencies ?? {}),

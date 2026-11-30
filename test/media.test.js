@@ -58,6 +58,20 @@ test('mediaRequestUrls tries the player URL, then the raw URL, then a captured p
   assert.equal(new URL(urls[2]).searchParams.get('pot'), 'EXACT');
 });
 
+test('mediaRequestUrls strips chunk-range params from a freshly issued URL', () => {
+  clearMediaUrls();
+  const raw = `${ORIGIN}?id=o-c&itag=140&n=RAW&range=0-1&rn=3&rbum=2`;
+
+  const urls = mediaRequestUrls(raw, 1_100);
+  assert.equal(urls.length, 1);
+
+  const url = new URL(urls[0]);
+  assert.equal(url.searchParams.get('n'), 'RAW');
+  assert.equal(url.searchParams.has('range'), false);
+  assert.equal(url.searchParams.has('rn'), false);
+  assert.equal(url.searchParams.has('rbum'), false);
+});
+
 test('a pot captured for one stream is reused for other formats of the video', () => {
   clearMediaUrls();
   rememberMediaUrl(`${ORIGIN}?id=o-audio&itag=140&pot=VIDEO_POT`, 1_000);

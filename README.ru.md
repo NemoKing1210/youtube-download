@@ -256,11 +256,12 @@ SABR-заглушки. Скрипт ведёт себя так же, как пл
 ```bash
 npm install
 npm run dev            # Vite + горячая перезагрузка юзерскрипта
+npm run lint           # статические проверки (ESLint)
 npm test               # unit- и интеграционные тесты (node:test)
 npm run check:i18n     # все словари совпадают с английскими ключами
 npm run check:version  # версия в constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES совпадает с установленными пакетами
-npm run build          # dist/ + копия в корень репозитория
+npm run build          # lint, dist/ и копия в корне репозитория
 npm run verify:artifacts
 npm run ci             # всё перечисленное по порядку
 ```

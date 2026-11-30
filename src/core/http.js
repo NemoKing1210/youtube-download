@@ -7,6 +7,8 @@
 import { ERR } from './constants.js';
 import { makeError, debug, logInfo, logWarn, urlInfo } from './log.js';
 
+const DETAIL_LIMIT = 300;
+
 export function hasGM() {
   return typeof GM_xmlhttpRequest === 'function';
 }
@@ -224,8 +226,6 @@ export function planChunks(length, chunkSize = 8 * 1024 * 1024, maxChunks = 16) 
   return chunks;
 }
 
-const DETAIL_LIMIT = 300;
-
 /** A short, printable excerpt of an error body for diagnostics. */
 function responseText(response) {
   try {
@@ -337,13 +337,22 @@ function checkMediaResult({ headers, response }, minBytes = MIN_MEDIA_BYTES) {
 
 async function requestRange(url, { start, end, onProgress, signal, headers, media }) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    // Bytes that arrived before the failure separate a server-side refusal
+    // (nothing, or a tiny prefix) from a flaky connection that got far.
+    let received = 0;
+    const progress = (event) => {
+      const loaded = event?.loaded || 0;
+      if (loaded > received) received = loaded;
+      onProgress?.(event);
+    };
+
     try {
       const result = await gmRequest({
         url,
         headers: { ...headers, Range: `bytes=${start}-${end}` },
         responseType: 'arraybuffer',
         signal,
-        onProgress,
+        onProgress: progress,
       });
       assertOk(result);
 
@@ -367,6 +376,11 @@ async function requestRange(url, { start, end, onProgress, signal, headers, medi
       }
       return buffer;
     } catch (error) {
+      // A cancelled request (user abort or a sibling chunk's failure) is not
+      // a range failure worth journaling: its partial byte count would be
+      // mistaken for the server's behaviour.
+      if (signal?.aborted) throw error;
+
       // A refusal spends the URL's budget: asking again immediately cannot
       // help, only a freshly issued URL can.
       if (error?.status === 401 || error?.status === 403) {
@@ -374,6 +388,7 @@ async function requestRange(url, { start, end, onProgress, signal, headers, medi
           url: urlInfo(url),
           range: `${start}-${end}`,
           status: error.status,
+          received,
         });
         throw error;
       }
@@ -383,12 +398,34 @@ async function requestRange(url, { start, end, onProgress, signal, headers, medi
         attempt: attempt + 1,
         status: error?.status ?? null,
         message: error?.message ?? null,
+        received,
       });
-      if (signal?.aborted || attempt === 1) throw error;
+      if (attempt === 1) throw error;
     }
   }
 
   throw makeError(ERR.NETWORK, new Error('range request failed'));
+}
+
+/** A signal that aborts when either input does; `AbortSignal.any` without it. */
+function combineSignals(first, second) {
+  if (!first) return second;
+  if (!second) return first;
+
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.any === 'function') {
+    return AbortSignal.any([first, second]);
+  }
+
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  for (const signal of [first, second]) {
+    if (signal.aborted) {
+      controller.abort();
+      break;
+    }
+    signal.addEventListener('abort', abort, { once: true });
+  }
+  return controller.signal;
 }
 
 /**
@@ -404,15 +441,21 @@ export async function fetchArrayBuffer(
   {
     contentLength = 0,
     onProgress,
-    signal,
+    signal: callerSignal,
     concurrency = 4,
     chunkSize = 2 * 1024 * 1024,
     headers = {},
     media = false,
     refreshUrl,
     maxRefreshes = 4,
+    maxStalledRefreshes = 3,
   } = {},
 ) {
+  // One chunk failing ends the whole attempt, so the remaining workers are
+  // aborted with it: left alone they would keep asking for fresh URLs and
+  // competing with the next candidate for the same URL budget.
+  const stop = new AbortController();
+  const signal = combineSignals(callerSignal, stop.signal);
   let total = Number(contentLength) || 0;
 
   if (media) {
@@ -484,9 +527,48 @@ export async function fetchArrayBuffer(
   // several of them.
   let currentUrl = url;
 
+  const totalLoaded = () => loaded.reduce((sum, value) => sum + value, 0);
+
   const report = () => {
-    const done = loaded.reduce((sum, value) => sum + value, 0);
-    onProgress?.(Math.min(1, done / total));
+    onProgress?.(Math.min(1, totalLoaded() / total));
+  };
+
+  // Concurrent chunks are usually refused together. Asking the player once
+  // per chunk multiplies the fallback-client sweep; a shared in-flight
+  // refresh keeps it to one player request per refused URL.
+  const refreshes = new Map();
+  let bytesAtRefresh = 0;
+  let stalledRefreshes = 0;
+
+  const refreshShared = (info) => {
+    const key = typeof info?.failed === 'string' ? info.failed : '';
+    const pending = refreshes.get(key);
+    if (pending) return pending;
+
+    const promise = (async () => {
+      try {
+        const fresh = await refreshUrl(info);
+
+        // A URL that keeps being replaced without a single byte arriving is
+        // a dead client, not a spent budget. Count those refreshes so the
+        // download fails fast instead of sweeping every client again and
+        // again for each chunk.
+        const done = totalLoaded();
+        if (done > bytesAtRefresh) {
+          bytesAtRefresh = done;
+          stalledRefreshes = 0;
+        } else {
+          stalledRefreshes += 1;
+        }
+
+        return { fresh, stalled: stalledRefreshes >= maxStalledRefreshes };
+      } finally {
+        refreshes.delete(key);
+      }
+    })();
+
+    refreshes.set(key, promise);
+    return promise;
   };
 
   const loadChunk = async (index, start, end) => {
@@ -514,58 +596,80 @@ export async function fetchArrayBuffer(
           throw error;
         }
 
-        const fresh = await refreshUrl({ signal, failed: candidate, start, end });
+        const { fresh, stalled } = await refreshShared({
+          signal,
+          failed: candidate,
+          start,
+          end,
+        });
         logInfo('chunk refresh', {
           failed: urlInfo(candidate),
           fresh: urlInfo(fresh),
           range: `${start}-${end}`,
           round: round + 1,
         });
-        if (!fresh) throw error;
+        if (!fresh || stalled) throw error;
         candidate = fresh;
         currentUrl = fresh;
       }
     }
   };
 
+  // The first failed chunk ends the attempt: a partially assembled file is
+  // useless, and the remaining workers would only spend URLs and re-ask the
+  // player. `stop` cancels their requests; `failure` keeps the real error.
+  let failure = null;
+  const stopAfter = (error) => {
+    if (!failure) failure = error;
+    stop.abort();
+  };
+
   const worker = async () => {
-    while (cursor < chunks.length) {
+    // `failure` is set by stopAfter from a sibling worker, not in this body.
+    // eslint-disable-next-line no-unmodified-loop-condition
+    while (!failure && cursor < chunks.length) {
       const index = cursor;
       cursor += 1;
       const { start, end } = chunks[index];
 
-      buffers[index] = await loadChunk(index, start, end);
-      loaded[index] = end - start + 1;
-      report();
+      try {
+        buffers[index] = await loadChunk(index, start, end);
+        loaded[index] = end - start + 1;
+        report();
+      } catch (error) {
+        stopAfter(error);
+      }
     }
   };
 
-  try {
-    const workers = Array.from(
-      { length: Math.min(Math.max(1, concurrency), chunks.length) },
-      () => worker(),
-    );
-    await Promise.all(workers);
-  } catch (error) {
-    if (signal?.aborted) throw error;
+  const workers = Array.from(
+    { length: Math.min(Math.max(1, concurrency), chunks.length) },
+    () => worker(),
+  );
+  await Promise.all(workers);
+
+  if (failure) {
+    if (callerSignal?.aborted) throw failure;
     logWarn('media download failed', {
       url: urlInfo(url),
-      status: error?.status ?? null,
-      message: error?.message ?? null,
+      status: failure?.status ?? null,
+      message: failure?.message ?? null,
       chunks: chunks.length,
-      bytesLoaded: loaded.reduce((sum, value) => sum + value, 0),
+      bytesLoaded: totalLoaded(),
       total,
     });
 
     // Ranges are required, so a whole-file or plain request cannot rescue a
     // media download; the caller retries with another URL instead.
-    if (media) throw error;
+    if (media) throw failure;
 
     const result = await gmRequest({
       url,
       headers,
       responseType: 'arraybuffer',
-      signal,
+      // The internal stop only guards the chunk workers; a plain request is
+      // still allowed to run after they failed.
+      signal: callerSignal,
       onProgress: (event) => {
         if (event?.total > 0) onProgress?.(Math.min(1, event.loaded / event.total));
       },

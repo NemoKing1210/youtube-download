@@ -277,11 +277,12 @@ neu; `debug`/`info`-Zeilen werden dann zusätzlich in der Konsole ausgegeben.
 ```bash
 npm install
 npm run dev            # Vite + Hot Reload für das Userscript
+npm run lint           # statische Prüfungen (ESLint)
 npm test               # Unit- und Integrationstests (node:test)
 npm run check:i18n     # alle Wörterbücher passen zu den englischen Schlüsseln
 npm run check:version  # Version in constants/package.json/package-lock
 npm run check:licenses # THIRD_PARTY_LICENSES passt zu den installierten Paketen
-npm run build          # dist/ + eine Kopie im Repository-Stamm
+npm run build          # Lint + dist/ + eine Kopie im Repository-Stamm
 npm run verify:artifacts
 npm run ci             # alles oben der Reihe nach
 ```
