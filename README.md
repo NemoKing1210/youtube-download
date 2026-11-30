@@ -1,100 +1,280 @@
 # YouTube Download
 
-Юзерскрипт, который добавляет на YouTube аккуратную кнопку скачивания. Из одного меню можно сохранить текущий кадр видео, обложку, видео до 720p или дорожку звука — включая Shorts.
+**English** · [Русский](README.ru.md)
 
-- **Текущий кадр** — именно тот, на котором стоит пауза; сохраняется в PNG или JPEG, а рядом есть кнопка «скопировать в буфер обмена».
-- **Обложка** — самый большой доступный вариант с `i.ytimg.com`.
-- **Видео** — прогрессивные потоки (обычно 360p) напрямую; если нужного качества нет готовым файлом, скрипт скачивает видео- и аудиодорожку и склеивает их в MP4 прямо в браузере.
-- **Только звук** — M4A.
-- **Настройки** — язык (авто / English / Русский), формат кадра, сброс и «Скопировать логи» для диагностики.
-- Светлая и тёмная тема в стиле YouTube, анимации открытия и закрытия, клавиатурная навигация, отмена загрузки, понятные коды ошибок.
+[![CI](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml/badge.svg)](https://github.com/NemoKing1210/youtube-download/actions/workflows/ci.yml)
+[![Install userscript](https://img.shields.io/badge/Install-userscript-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/LICENSE)
+[![Version](https://img.shields.io/badge/version-1.4.2-green?style=for-the-badge)](https://github.com/NemoKing1210/youtube-download/blob/main/CHANGELOG.md)
 
-Всё выполняется локально в браузере: без серверов, аналитики и отправки данных куда-либо, кроме самих запросов к YouTube и `googlevideo.com`.
+A userscript that adds one tidy download button to YouTube. A single menu saves
+the current video frame, the thumbnail, the video (up to 720p) or its audio
+track — on regular videos, live streams and Shorts alike.
 
-## Установка
+- **Current frame** — exactly the paused frame, saved as PNG or JPEG, with a
+  one-click **copy to clipboard** button next to it.
+- **Thumbnail** — the largest variant the player response knows, with the
+  well-known `i.ytimg.com` sizes as fallbacks.
+- **Video** — progressive streams (usually 360p) are saved directly; when the
+  wanted quality is only shipped as separate DASH tracks, the script downloads
+  video and audio and merges them into an MP4 in the browser.
+- **Audio only** — the audio track as M4A, or WebM when YouTube serves the
+  audio only as WebM.
+- **Settings** — language (auto / English / Русский), frame format, reset, and
+  **Copy logs** for diagnostics.
+- Light and dark themes matching YouTube, opening and closing animations,
+  keyboard navigation, cancellable downloads and readable error codes.
 
-1. Установите [Tampermonkey](https://www.tampermonkey.net/) или [Violentmonkey](https://violentmonkey.github.io/).
-2. Откройте [`youtube-download.user.js`](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js) — менеджер предложит установку.
-3. Откройте любое видео или Shorts. Кнопка со стрелкой появится в панели действий под видео (в Shorts — справа).
+Everything runs locally in the browser: no servers, no analytics, no data sent
+anywhere except the requests to YouTube and `googlevideo.com` the download
+itself needs.
 
-Обновления подтягиваются из `youtube-download.meta.js` на ветке `main`.
+> **Status:** `1.4.2`, the first public version line. The desktop player is
+> supported; more improvements are planned. The script's `@updateURL` /
+> `@downloadURL` point at `main`, so the raw install URL below is always the
+> newest build.
 
-## Как пользоваться
+## Quick install
 
-- **Обычное видео / трансляция.** Круглая кнопка со стрелкой стоит в панели действий под видео — рядом с «Поделиться», «Сохранить» и родной кнопкой скачивания, в том же тональном стиле. Меню открывается под ней. Если YouTube не отрисовал эту панель, кнопка временно переезжает в правую панель управления плеером (слева от шестерёнки).
-- **Shorts.** Кнопка появляется в панели действий справа; если YouTube поменяет разметку — как плавающая кнопка у плеера. Меню открывается слева.
-- **Кадр.** Поставьте видео на паузу, откройте меню и нажмите «Сохранить кадр». Кнопка с иконкой копирования рядом кладёт PNG в буфер обмена.
-- **Качество.** Список показывает реально доступные форматы: разрешение, контейнер и размер. Пункт «720p · MP4» без пометки скачивается одним файлом; пункт с подсказкой «Видео и звук будут склеены прямо в браузере» — это склейка двух дорожек.
-- **Отмена.** Во время загрузки в строке появляется прогресс и кнопка отмены; закрытие меню загрузку не прерывает.
+1. Install a userscript manager — [Tampermonkey](https://www.tampermonkey.net/),
+   [Violentmonkey](https://violentmonkey.github.io/) or
+   [ScriptCat](https://scriptcat.org/).
+2. Open the install URL below; the manager offers the installation.
 
-## Ограничения
+**Install URL (GitHub — newest):**
 
-- Максимальное качество — **720p**. Это осознанное ограничение первой версии.
-- Поддерживается десктопная версия `www.youtube.com`. Мобильный веб (`m.youtube.com`) использует другой плеер и пока не поддерживается.
-- Потоки, защищённые `signatureCipher`, не поддерживаются: такие пункты видны, но отключены с пояснением. Обход защиты подписи не реализуется.
-- Для склейки поддерживаются только H.264 (AVC) + AAC в MP4. Если YouTube не отдаёт такую пару, остаётся прогрессивный поток или отдельное аудио.
-- YouTube всё чаще требует PO-токен на медиазапросы и может отдавать только SABR-потоки. Скрипт переиспользует точный URL и токен из запросов самого плеера (SABR-запросы служат только источником токена), скачивает файл диапазонами и, если `googlevideo` отклоняет очередной кусок, продолжает с того же места по свежему URL от плеера. Если свежих ссылок нет, появится ошибка `YD-3004`. Запасные клиенты YouTube (TV, Android VR, visionOS, iOS Producer, Android) запрашиваются автоматически, когда страница отдаёт только SABR-заглушки. Если прогрессивный поток отклонён (некоторые клиенты отдают прогрессивные URL с `403`), скрипт скачивает адаптивные дорожки того же разрешения и склеивает их — качество и звук сохраняются.
-- DRM, платные и закрытые видео, а также видео с возрастными ограничениями недоступны.
-- У идущей прямой трансляции можно сохранить кадр и обложку; полный видеофайл появится после завершения трансляции.
-- Склеенный файл — обычный MP4 с корректными дорожками, но без «фирменных» метаданных YouTube (глав, субтитров и т. п.).
+```
+https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js
+```
 
-## Коды ошибок
+[![Install](https://img.shields.io/badge/Install-GitHub_raw-1f6feb?style=for-the-badge&labelColor=0d1117)](https://raw.githubusercontent.com/NemoKing1210/youtube-download/main/youtube-download.user.js)
 
-Все сообщения показываются тостом вместе с кодом; код помогает понять, что именно произошло.
+### Install from URL (dashboard)
 
-| Код | Значение |
+| Manager | Path |
+|---------|------|
+| Tampermonkey | Dashboard → **Utilities** → **Install from URL** |
+| Violentmonkey | Dashboard → **+** → **Install from URL** |
+| ScriptCat | Install the [extension](https://scriptcat.org/), then **Install from URL** with the raw URL |
+
+### Manual install
+
+1. Open the built [`youtube-download.user.js`](https://github.com/NemoKing1210/youtube-download/blob/main/youtube-download.user.js) (or run `npm run build` after cloning).
+2. Copy the whole file.
+3. In your manager, create a new script, paste the code and save.
+
+## Updates
+
+The header carries `@updateURL` and `@downloadURL` pointing at the raw files on
+`main`, so supported managers update the script automatically. Release steps for
+maintainers: [docs/DEVELOPMENT.md § Releasing](docs/DEVELOPMENT.md#releasing).
+
+## How to use
+
+- **Regular video and live stream.** The round download button sits in the
+  action bar under the video — next to **Share**, **Save** and YouTube's own
+  download button, in the same tonal style. The menu opens below it. If YouTube
+  has not rendered that bar, the button temporarily moves to the player's right
+  control bar (left of the gear).
+- **Shorts.** The button appears in the action rail on the right; if the markup
+  changes, it falls back to a floating button beside the player. The menu opens
+  to the left.
+- **Frame.** Pause the video, open the menu and choose **Save frame**. The copy
+  button next to it puts a PNG into the clipboard.
+- **Quality.** The list shows the formats that are actually available:
+  resolution, container and size. A single-file row downloads directly; a row
+  with the hint *Video and audio will be merged in your browser* is the merged
+  pair of the same height. The merge row is offered only when that height has no
+  playable single-file version.
+- **Cancel.** While a download runs, the row shows progress and a cancel
+  button. Closing the menu does not interrupt the download.
+
+- All interface strings and the launcher labels follow the interface language,
+  including after a settings change — no reload needed. The menu is a regular
+  dialog: `Tab` and the arrow keys move, `Enter` runs an item, `Esc` closes it
+  and returns focus to the button that opened it.
+
+## Features
+
+### One menu, four things to save
+
+The menu is grouped by what you can save, and a group only appears when it has
+something to offer:
+
+- **Current frame** — drawn from the `<video>` element onto a canvas at its
+  playback resolution and saved with the frame's time in the file name (for
+  example `Title [frame 01-02-03].png`), so several frames from one video never
+  overwrite each other. PNG is lossless; JPEG is smaller and uses the quality
+  from the settings. The **Copy** button beside it puts a PNG on the clipboard
+  (the async clipboard accepts PNG reliably), with an HTML fallback for older
+  managers.
+- **Thumbnail** — the largest thumbnail listed in the player response; when the
+  response is unavailable, the script tries the usual `maxresdefault`,
+  `sddefault`, `hqdefault`, `mqdefault` and `default` names in that order and
+  keeps the first that loads.
+- **Video** — every progressive format up to 720p, plus merge options for
+  heights that exist only as DASH tracks. Each row states its own resolution,
+  container and size.
+- **Audio** — the best `audio/mp4` (AAC) track as M4A.
+
+Options that cannot work are still shown, disabled, with a one-line reason —
+never silently hidden.
+
+### Browser-side merging
+
+YouTube serves 720p only as separate H.264 video and AAC audio tracks. When a
+merge row is chosen, the script:
+
+1. downloads both tracks with range requests, in 2 MB chunks over four
+   connections, reporting combined progress;
+2. re-muxes them into one MP4 with [`mp4box.js`](https://github.com/gpac/mp4box.js)
+   — no `ffmpeg.wasm`, no server; the `avcC` and `esds` entries are copied from
+   the source tracks, so the output plays natively in browsers and players;
+3. checks that the result has a `moov` and `mdat` box and is at least 1 KB
+   before handing it to the browser, so a truncated file is an error, not a
+   download.
+
+### Downloads that survive YouTube's link policy
+
+`googlevideo.com` answers a plain GET with `403`, hands out only a few
+megabytes per signed URL, and increasingly requires a PO token or serves only
+SABR stubs. The script handles this the way the player does:
+
+- every media request is an explicit `Range` request; a `bytes=0-1` probe learns
+  the exact length and whether ranges are honoured;
+- the exact signed URL the player itself used is reused — its `n` parameter is
+  already solved and its PO token is already attached;
+- when a signed URL stops working mid-download, the same chunk continues from
+  the same offset on a fresh URL obtained from the player, so nothing is
+  discarded and progress never jumps back;
+- when the page only offers SABR stubs, the player is asked through verified
+  fallback clients (TVHTML5, Android VR, visionOS, iOS Producer, Android) and
+  the first answer with direct URLs is used;
+- a refused progressive stream falls back to the adaptive pair of the same
+  height and merges it, preserving both quality and audio.
+
+### A native-looking interface
+
+- The menu renders in a shadow root, so YouTube styles cannot leak in and ours
+  cannot leak out.
+- Colors follow YouTube's light and dark themes, with 12 px surfaces, 8 px row
+  highlights, 24 px icons and the `#065fd4` / `#3ea6ff` accents.
+- Opening and closing animate from the button (up, down or left); sections
+  rise in sequence; `prefers-reduced-motion` disables all of it.
+- Toasts are YouTube-style snackbars with the error code in their own chip.
+- Focus rings, `aria-*` state on the launcher, and a focus trap make the menu
+  usable from the keyboard.
+
+## Limitations
+
+- **720p is the ceiling.** A deliberate limit of the first version line;
+  higher resolutions rely on VP9/AV1 and `n`-throttling, which need a different
+  pipeline.
+- Only the desktop `www.youtube.com` player is supported. Mobile web
+  (`m.youtube.com`) uses a different control bar and is not supported.
+- Streams protected by `signatureCipher` are not supported: those rows are
+  visible but disabled with an explanation. Signature bypass is not
+  implemented.
+- Merging supports H.264 (AVC) + AAC in MP4 only. If YouTube does not offer
+  that pair, a progressive stream or the audio-only download is left.
+- If the player offers neither fresh URLs nor a fallback client with direct
+  links, the download ends with `YD-3004` rather than a broken file.
+- DRM, paid and private videos, and age-restricted videos are unavailable.
+- A running live stream allows saving the frame and thumbnail; the full video
+  file exists only after the stream ends.
+- A merged file is a normal MP4 with correct tracks but without YouTube's own
+  metadata (chapters, subtitles and so on).
+- Merging happens on the main thread, so assembling a file of several hundred
+  megabytes can briefly freeze the tab.
+
+## Settings
+
+Open the menu and choose **Settings** in its footer.
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Language | Auto / English / Русский | Auto (browser language) |
+| Frame format | PNG (lossless) / JPEG (smaller) | PNG |
+
+- **Auto** follows the browser language (`ru*` → Russian, everything else →
+  English); a language that has no dictionary yet also falls back to English.
+- Changing a setting applies immediately and is saved to `localStorage` under
+  `yd_settings_v1`; there is nothing to confirm.
+- **Reset to defaults** asks nothing and restores both settings.
+- **Copy logs** copies a sanitized diagnostic report (see below). Signed URL
+  parameters never appear in it.
+
+Settings added in the future follow the same rule: unknown keys are dropped on
+load, save and reset, and invalid values are replaced with defaults, so an old
+or hand-edited storage entry can never break the menu.
+
+## Error codes
+
+Every message is shown as a toast together with its code, so a report can name
+the exact failure.
+
+| Code | Meaning |
 | --- | --- |
-| `YD-1001` | Сбой внутренней шины событий |
-| `YD-1002` / `YD-1003` | Хранилище или настройки недоступны |
-| `YD-1101` | Ошибка отслеживания навигации |
-| `YD-2001` / `YD-2002` | Не удалось получить данные плеера |
-| `YD-2101` / `YD-2102` | Нет форматов / поток защищён подписью |
-| `YD-3001` / `YD-3002` | HTTP или сетевая ошибка |
-| `YD-3003` | Браузер не смог сохранить файл |
-| `YD-3004` | YouTube отклонил медиазапрос (403) |
-| `YD-4101` | Браузер заблокировал доступ к кадру |
-| `YD-4102` | Не удалось скопировать изображение |
-| `YD-5101` / `YD-5102` | Ошибка склейки / неподдерживаемые кодеки |
+| `YD-1001` | Internal event bus failed |
+| `YD-1002` / `YD-1003` | Storage or settings unavailable |
+| `YD-1101` | Navigation tracking failed |
+| `YD-2001` / `YD-2002` | Could not read the player data |
+| `YD-2101` / `YD-2102` | No formats / stream is signature-protected |
+| `YD-3001` / `YD-3002` | HTTP or network error |
+| `YD-3003` | The browser could not save the file |
+| `YD-3004` | YouTube refused the media request (403) |
+| `YD-4101` | The browser blocked access to the video frame |
+| `YD-4102` | Could not copy the image to the clipboard |
+| `YD-5101` / `YD-5102` | Merge error / unsupported codecs |
 
-Для диагностики откройте **Настройки → Скопировать логи**: скрипт скопирует в буфер обмена журнал последних событий — версию, страницу, менеджер юзерскриптов, запросы к запасным клиентам, пробу диапазона, каждый чанк, перезапрос URL, склейку и ошибки с кодами. Подписанные ссылки в журнал не попадают: от медиаURL остаются только хост, `itag` и `mime`. Если нужны ещё и подробности в консоли, выполните `localStorage.setItem('yd_debug', '1')` и перезагрузите страницу.
+## Diagnostics
 
-## Разработка
+**Settings → Copy logs** puts a report on the clipboard: the version, the time,
+the page (only `v=<id>`), the user agent, the userscript manager, the settings,
+and the last 400 log entries — player-response source, every fallback-client
+request, the range probe, each chunk, URL refreshes, merges, saves and errors
+with their codes.
+
+The report is safe to forward: from a media URL only the host, `itag` and `mime`
+are kept, so `pot`, `expire` and `n` never leave the browser.
+
+For console detail, run `localStorage.setItem('yd_debug', '1')` and reload;
+`debug`/`info` lines then also print to the console. `warn`/`error` print always.
+Remove the key with `localStorage.removeItem('yd_debug')`.
+
+## Development
 
 ```bash
 npm install
-npm run dev        # Vite + hot reload юзерскрипта
-npm test           # unit- и интеграционные тесты (node:test)
-npm run check:i18n # паритет ключей en/ru
-npm run check:version # версия в constants/package.json/package-lock
-npm run build      # dist/ + копия в корень репозитория
+npm run dev            # Vite + hot reload for the userscript
+npm test               # unit and integration tests (node:test)
+npm run check:i18n     # en/ru key parity
+npm run check:version  # version in constants/package.json/package-lock
+npm run check:licenses # THIRD_PARTY_LICENSES matches installed packages
+npm run build          # dist/ + a copy in the repository root
 npm run verify:artifacts
-npm run ci         # всё сразу
+npm run ci             # all of the above in order
 ```
 
-При любом изменении поднимайте версию сразу в `src/core/constants.js`, `package.json`, `package-lock.json` и `CHANGELOG.md` — иначе `npm run ci` упадёт на `check:version`, а установленный скрипт не обновится. Правила для агентов — в [`AGENTS.md`](AGENTS.md) и [`CLAUDE.md`](CLAUDE.md).
+The version must be bumped in four places together on every user-visible
+change — `src/core/constants.js`, `package.json`, `package-lock.json` and
+`CHANGELOG.md` — otherwise `npm run ci` fails on `check:version`.
 
-Стек: Vite 6, [`vite-plugin-monkey`](https://github.com/lisonge/vite-plugin-monkey), ES-модули, [`mp4box.js`](https://github.com/gpac/mp4box.js) для склейки. Тесты — встроенный `node:test`; для интеграционного теста склейки нужен `ffmpeg`/`ffprobe` в `PATH` (без него тест пропускается).
+Stack: Vite 6, [`vite-plugin-monkey`](https://github.com/lisonge/vite-plugin-monkey),
+ES modules and [`mp4box.js`](https://github.com/gpac/mp4box.js). Tests use the
+built-in `node:test`; the merge integration test needs `ffmpeg`/`ffprobe` in
+`PATH` and is skipped without them.
 
-Устройство модулей и правила расширения описаны в [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Проектная документация — в `docs/superpowers/` (в git не попадает).
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — module map and data flow.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — build, local testing, debugging,
+  manual checklist and releasing.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — rules and the pull-request process.
+- [AGENTS.md](AGENTS.md) — instructions for AI agents working in the repository.
 
-### Ручная проверка перед релизом
+## License
 
-1. Обычное видео: меню открывается, кадр сохраняется и копируется, обложка сохраняется.
-2. Видео 360p скачивается одним файлом и открывается в плеере.
-3. Видео 720p (только DASH) скачивается со склейкой, звук на месте, длительность совпадает.
-4. Отмена посреди загрузки возвращает строку в исходное состояние.
-5. Shorts: кнопка на месте, меню не перекрывает элементы, кадр сохраняется.
-6. Переход между видео через SPA не оставляет старых кнопок и меню.
-7. Светлая и тёмная темы, RU/EN, клавиатура (Tab, стрелки, Enter, Escape), кольца фокуса.
-8. Видео, открытое давно, всё равно скачивается (проверка свежих URL, PO-токена и запасных клиентов).
-9. Меню плавно появляется и закрывается у кнопки (сверху, снизу, слева), при `prefers-reduced-motion` — без анимаций; тост в тёмной теме светлый.
-10. Длинное видео: размер сохранённого файла совпадает с указанным в меню (допустимы несколько КБ на заголовки при склейке), файл открывается и проигрывается целиком.
-11. Длинное видео (больше 10 минут) скачивается до конца, даже если в консоли с `yd_debug=1` видны перезапросы URL: прогресс не откатывается, файл не обрезан. Если `YD-3004` всё же появился, подождите несколько минут и повторите — YouTube ограничивает частые загрузки с одного IP.
-12. Настройки → «Скопировать логи»: тост «Логи скопированы», вставка в блокнот даёт заголовок с версией и страницей и записи о запросах; подписанных параметров (`pot`, `expire`) в тексте нет.
-13. Длинное видео (больше 20 минут) со склейкой: аудиодорожка весит больше 20 МБ, склейка завершается без `YD-5101`, файл проигрывается до конца.
+[MIT](LICENSE) © 2026 NemoKing1210. Bundled dependencies are listed with their
+notices in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
 
-## Лицензия
-
-[MIT](LICENSE) © 2026 NemoKing1210
-
-Проект не аффилирован с YouTube и Google. Скачивайте только тот контент, на который у вас есть права.
+This project is not affiliated with YouTube or Google. Download only content
+you have the rights to.
