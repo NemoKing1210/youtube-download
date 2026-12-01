@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.3] - 2026-12-01
+
+### Added
+
+- The userscript metadata now declares `@icon` with YouTube's own favicon, so
+  Tampermonkey and other managers show the YouTube logo next to the script in
+  their dashboard instead of a generic icon.
+
 ## [1.11.2] - 2026-12-01
 
 ### Added

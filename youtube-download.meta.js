@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         YouTube Download
 // @namespace    https://github.com/NemoKing1210/youtube-download
-// @version      1.11.2
+// @version      1.11.3
 // @author       NemoKing1210
 // @description  Download the current video frame, the thumbnail and the video (up to 720p) on YouTube and Shorts
 // @license      MIT
+// @icon         https://www.gstatic.com/youtube/img/branding/favicon/favicon_144x144.png
 // @homepage     https://github.com/NemoKing1210/youtube-download
 // @homepageURL  https://github.com/NemoKing1210/youtube-download
 // @source       https://github.com/NemoKing1210/youtube-download.git

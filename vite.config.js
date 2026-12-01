@@ -15,6 +15,8 @@ export default defineConfig({
           'Download the current video frame, the thumbnail and the video (up to 720p) on YouTube and Shorts',
         author: 'NemoKing1210',
         license: 'MIT',
+        // Stable CDN copy of YouTube's own favicon (144x144 PNG).
+        icon: 'https://www.gstatic.com/youtube/img/branding/favicon/favicon_144x144.png',
         // v1 targets the desktop player (watch, live, Shorts). The mobile web
         // player uses a different control bar and is not supported yet.
         match: ['https://www.youtube.com/*'],
